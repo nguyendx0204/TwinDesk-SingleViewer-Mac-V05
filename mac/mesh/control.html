@@ -1,0 +1,173 @@
+<!doctype html>
+<!-- TwinDesk — Copyright (C) 2026 inukaasith, Erdoğan Yeşil. GPL-3.0, see LICENSE. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../"><!-- multi-device: this page is mac/mesh/control.html; everything else loads from mac/ -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:">
+  <title>TwinDesk</title>
+  <link rel="stylesheet" href="mesh/virtual-space-launch.css">
+  <link rel="stylesheet" href="mesh/control.css">
+  <link rel="stylesheet" href="mesh/control-pages.css">
+  <link rel="stylesheet" href="../shared/phonehub.css">
+  <link rel="stylesheet" href="../shared/updater.css">
+  <link rel="stylesheet" href="../shared/ui-device.css">
+  <link rel="stylesheet" href="../shared/ui-monitor-map.css">
+  <link rel="stylesheet" href="../shared/ui-matrix.css">
+  <link rel="stylesheet" href="../shared/ui-look.css">
+  <link rel="stylesheet" href="../shared/ui-new.css">
+  <link rel="stylesheet" href="../shared/ui-shelf.css">
+  <link rel="stylesheet" href="../shared/ui-debug.css">
+  <link rel="stylesheet" href="../shared/ui-arrange.css">
+  <link rel="stylesheet" href="../shared/ui-tour.css">
+  <link rel="stylesheet" href="../shared/ui-web.css">
+  <link rel="stylesheet" href="../shared/ui-drop.css">
+  <link rel="stylesheet" href="../shared/ui-cursor-portals.css">
+  <link rel="stylesheet" href="../shared/ui-glass.css">
+  <link rel="stylesheet" href="../shared/ui-sound-mix.css">
+  <script src="../shared/look-early.js"></script>
+</head>
+<body>
+  <nav id="sidebar" aria-label="Sections" data-i18n-label="Sections">
+    <div class="identity">
+      <div class="app-mark" aria-hidden="true"></div>
+      <div class="who">
+        <div class="app-name">TwinDesk<span class="mesh-pill" title="Multi-device is on: Mesh mode" data-i18n-title="Multi-device is on: Mesh mode">MESH</span></div>
+        <div class="peer"><span id="peer-dot" class="dot"></span><span id="peer-text" data-i18n>Not connected</span></div>
+      </div>
+    </div>
+    <button id="virtual-space-open" class="virtual-space-open" type="button">Open Virtual Space <span>↗</span></button>
+    <script src="mesh/virtual-launch.js"></script>
+    <div id="side-scroll">
+      <div id="phones"></div>
+      <div id="webdevs"></div>
+      <ul id="nav" role="tablist"></ul>
+    </div>
+  </nav>
+
+  <main id="content">
+    <div class="drag-strip" aria-hidden="true"></div>
+    <section id="banner" class="banner" hidden>
+      <div class="banner-text">
+        <span id="pair-title"><strong id="pair-name"></strong> wants to pair</span>
+        <span id="pair-code-label" class="code-label" data-i18n>Code</span> <span id="pair-code" class="code"></span>
+        <div id="pair-hint" class="hint"></div>
+      </div>
+      <div class="banner-actions">
+        <button id="pair-deny" class="btn" data-i18n>Deny</button>
+        <button id="pair-allow" class="btn primary" data-i18n>Allow</button>
+      </div>
+    </section>
+    <section id="net-banner" class="banner" hidden>
+      <div class="banner-text">
+        <span id="net-title"></span>
+        <div id="net-hint" class="hint"></div>
+        <div id="net-form" class="net-form" hidden>
+          <input id="net-ssid" type="text" placeholder="Hotspot name" data-i18n-placeholder="Hotspot name" autocomplete="off" spellcheck="false" aria-label="Hotspot name" data-i18n-label="Hotspot name">
+          <input id="net-pass" type="password" placeholder="Password" data-i18n-placeholder="Password" autocomplete="off" aria-label="Hotspot password" data-i18n-label="Hotspot password">
+        </div>
+      </div>
+      <div class="banner-actions">
+        <button id="net-cancel" class="btn" data-i18n>Cancel</button>
+        <button id="net-join" class="btn primary" data-i18n>Join</button>
+      </div>
+    </section>
+    <div id="pages"></div>
+  </main>
+
+  <script src="../shared/lang/en.js"></script>
+  <script src="../shared/lang/pick.js"></script>
+  <script src="../shared/i18n.js"></script>
+  <script src="i18n.js"></script>
+  <script src="../shared/protocol.js"></script>
+  <script src="control.js"></script>
+  <script src="../shared/ui-kinds.js"></script>
+  <script src="../shared/modules.js"></script>
+  <script src="../shared/ui-look.js"></script>
+  <script src="../shared/otp.js"></script>
+  <script src="../shared/ui-connection-doctor.js"></script>
+  <script src="mesh/ui-overview.js"></script>
+  <script src="../shared/modload.js" data-src="mesh/ui-display.js"></script>
+  <script src="../shared/modload.js" data-src="ui-display-pc.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/mesh-intro.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/cursor-portals.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-cursor-portals.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-jump.js"></script>
+  <script src="../shared/modload.js" data-src="mesh/ui-cursor.js"></script>
+  <script src="../shared/ui-modmap.js"></script>
+  <script src="../shared/modload.js" data-src="ui-keyboard.js"></script>
+  <script src="../shared/ui-history.js"></script>
+  <script src="../shared/clipact.js"></script>
+  <script src="../shared/ui-notifrules.js"></script>
+  <script src="../shared/ui-share-lists.js"></script>
+  <script src="../shared/ui-new.js"></script>
+  <script src="../shared/ui-shelf.js"></script>
+  <script src="../shared/ui-feed.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/timeline.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-timeline.js"></script>
+  <script src="../shared/modload.js" data-src="ui-clipboard.js"></script>
+  <script src="../shared/ui-nowplaying.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-mic.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-sound-mix.js"></script>
+  <script src="../shared/modload.js" data-src="ui-audio.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-pads.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-camera.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-remote.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/deck-model.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/deck-catalog.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/deck-icons.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-deck.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-ios-sign.js"></script>
+  <script src="../shared/ui-rezume.js"></script>
+  <script src="../shared/modload.js" data-src="ui-terminal.js"></script>
+  <script src="../shared/modload.js" data-src="ui-notifs.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-drive.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-outbox.js"></script>
+  <script src="../shared/modload.js" data-src="ui-files.js"></script>
+  <script src="../shared/modload.js" data-src="ui-mount.js"></script>
+  <script src="../shared/modload.js" data-src="ui-apps.js"></script>
+  <script src="../shared/ui-adb.js"></script>
+  <script src="ui-phone.js"></script>
+  <script src="../shared/ui-device-parts.js"></script>
+  <script src="../shared/ui-device-pc.js"></script>
+  <script src="../shared/ui-device-android.js"></script>
+  <script src="../shared/ui-device-tv.js"></script>
+  <script src="../shared/ui-device-ios.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-mirror.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-ios-screen.js"></script>
+  <script src="../shared/ui-engines.js"></script>
+  <script src="../shared/ui-arrange.js"></script>
+  <script src="../shared/search-index.js"></script>
+  <script src="../shared/ui-search.js"></script>
+  <script src="../shared/ui-modules.js"></script>
+  <script src="ui-general.js"></script>
+  <script src="../shared/ui-editions.js"></script>
+  <script src="ui-about.js"></script>
+  <script src="ui-setup.js"></script>
+  <script src="../shared/layout-world.js"></script>
+  <script src="../shared/ui-monitor-map.js"></script>
+  <script src="../shared/ui-matrix.js"></script>
+  <script src="../shared/ui-term-mesh.js"></script>
+  <script src="../shared/ui-sharemap.js"></script>
+  <script src="../shared/ui-meshmgr.js"></script>
+  <script src="mesh/ui-multi.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-debug.js"></script>
+  <script src="../shared/ui-hub.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-calls.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-messages.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-media.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-pfiles.js"></script>
+  <script src="../shared/feature-art.js"></script>
+  <script src="../shared/pairpop.js"></script>
+  <script src="../shared/ui-updater-modal.js"></script>
+  <script src="../shared/qr.js"></script>
+  <script src="../shared/ui-tour.js"></script>
+  <script src="../shared/ui-adbqr.js"></script>
+  <script src="../shared/ui-qrpair.js"></script>
+  <script src="../shared/ui-web.js"></script>
+  <script src="../shared/modload.js" data-src="../shared/ui-drop.js"></script>
+  <script src="../shared/sidebar-model.js"></script>
+  <script src="../shared/ui-mesh-rest.js"></script>
+  <script src="mesh/ui-start.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+name: TwinDesk V0.5 Mac
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: bash Build-Mac.command ${{ matrix.arch }}
+      - name: Check packaged architecture and DMG
+        run: |
+          lipo -archs mac/dist/TwinDesk.app/Contents/MacOS/TwinDesk
+          lipo -archs mac/dist/TwinDesk.app/Contents/Resources/app/mac-helper/.build/release/macshare-helper-multi
+          shasum -a 256 mac/dist/*.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TwinDesk-SingleViewer-V0.5-${{ matrix.arch }}
+          path: mac/dist/TwinDesk-SingleViewer-V0.5-*.dmg
+          if-no-files-found: error

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TwinDesk Virtual Space V0.5</title>
+  <link rel="stylesheet" href="virtual-space.css">
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand"><span class="mark">T</span><div><strong>TwinDesk Virtual Space</strong><small>Mac host is the native desktop · V0.5 · Four edges</small></div></div>
+    <div class="toolbar-actions">
+      <button id="start" type="button">Start edge switching · Esc to exit</button>
+      <button id="refresh" type="button">Refresh devices</button>
+      <button id="prev" type="button" title="Previous device">←</button>
+      <button id="next" type="button" title="Next device">→</button>
+    </div>
+  </header>
+  <main>
+    <section class="space-strip" aria-label="Screen arrangement">
+      <div class="strip-heading"><span>Drag screens between edges · #1 is closest to this Mac</span><span id="save-state" role="status"></span><span id="device-count">Loading…</span></div>
+      <div id="tiles" class="tiles"></div>
+    </section>
+    <section class="viewer" aria-label="Active device viewer">
+      <div class="viewer-head"><div><strong id="active-name">No device selected</strong><small id="active-meta">Pair a computer or Android device with TwinDesk</small></div><span id="stream-state" class="state">No stream</span></div>
+      <div class="stage-wrap"><canvas id="stage" aria-label="Virtual workspace screen"></canvas><div id="empty" class="empty"><div class="empty-icon">▣</div><strong>Click a screen to preview</strong><p>Connected devices will appear here. Select a device. Computers need sharing permission; Android needs USB or wireless debugging.</p></div></div>
+      <footer><span id="position">Host desktop: native macOS desktop (not captured)</span><span>V0.5 · Four edges · Esc returns to host</span></footer>
+    </section>
+  </main>
+  <script src="../../shared/virtual-space/model.js"></script>
+  <script src="../../shared/virtual-space/coordinator.js"></script>
+  <script src="virtual-space-player.js"></script>
+  <script src="virtual-space.js"></script>
+</body>
+</html>
