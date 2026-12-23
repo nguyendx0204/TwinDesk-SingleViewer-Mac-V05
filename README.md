@@ -1,6 +1,11 @@
-# TwinDesk Single Viewer V0.5 cho Mac
+# TwinDesk Single Viewer V0.5
 
-Gói mã nguồn thử nghiệm. Chưa biên dịch hoặc chạy trên macOS. Đã chạy sáu bộ kiểm thử JavaScript của Mac trên Windows và thử giao diện Electron bằng tám nguồn WebRTC mô phỏng, 12 lượt chuyển đúng hình và đúng máy nhận chuột. Chưa xác minh quyền, Esc vật lý, toàn màn hình, Android và kết nối máy thật trên Mac.
+Trong GitHub Actions, chọn workflow của hệ điều hành rồi chọn Run workflow trên main. Tải ZIP ở Artifacts của lần chạy thành công.
+
+- Windows x64: giải nén rồi chạy bản Portable thử nghiệm chưa ký. Mở Virtual Space, kéo máy đã ghép đôi vào một trong bốn cạnh, đẩy chuột qua cạnh đó. Nhấn Esc để về host.
+- Android 10+: ứng dụng đồng hành gốc 3.3.4 cho máy đích, không phải host Virtual Space. Chọn Standard để ghép đôi thông thường hoặc Full nếu cần dịch vụ Trợ năng, thông báo và tin nhắn. Hai APK cùng mã ứng dụng, ký bằng khóa thử tạm thời của mỗi lần build. Khác khóa thì không cài đè được.
+- Linux: chọn ZIP x64 hoặc arm64, dùng AppImage hoặc gói deb.
+- macOS: chọn Apple Silicon hoặc Intel. Đã build trên GitHub Actions, chưa xác minh trên máy thật.
 
 ## Tạo ứng dụng trên Mac
 
