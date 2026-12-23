@@ -21,8 +21,9 @@ jobs:
         run: node installer/build.js portable x64
       - name: Check four edges with simulated input and WebRTC peers
         run: |
-          $p = Start-Process -FilePath windows/node_modules/electron/dist/electron.exe -ArgumentList 'tools/four.cjs' -Wait -PassThru -WindowStyle Hidden
-          if ($p.ExitCode -ne 0 -or !(Test-Path ../evidence/four.json)) { throw "Viewer test failed: $($p.ExitCode)" }
+          node windows/node_modules/electron/cli.js tools/four.cjs
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path ../evidence/four.json)) { throw "Viewer test failed: $LASTEXITCODE" }
+          Get-Content ../evidence/four.json
       - name: Collect portable and checksum
         run: |
           mkdir out
