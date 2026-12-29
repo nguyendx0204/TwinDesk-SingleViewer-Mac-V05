@@ -36,10 +36,11 @@ class Screen {
     this.wantStart = false; // Monitor 2 opened before the peer's screen.state arrived
 
     const link = this.link;
-    link.on(T.STREAM_INFO, (m) => this._onInfo(m));
-    link.on(T.RTC_OFFER, (m) => typeof m.sdp === 'string' && this._relay(m));
-    link.on(T.RTC_ICE, (m) => this._relay(m));
-    link.on(T.STREAM_STOP, () => this._stop());
+    const virtualOwns = () => !!this.virtualSpaceOwns?.(this.link.id) && !this.watching();
+    link.on(T.STREAM_INFO, (m) => { if (!virtualOwns()) this._onInfo(m); });
+    link.on(T.RTC_OFFER, (m) => { if (!virtualOwns() && typeof m.sdp === 'string') this._relay(m); });
+    link.on(T.RTC_ICE, (m) => { if (!virtualOwns()) this._relay(m); });
+    link.on(T.STREAM_STOP, () => { if (!virtualOwns()) this._stop(); });
     link.on(T.STREAM_INPUT, (m) => this._setMacInput(m.on !== false));
     link.on(T.SCREEN_STATE, (m) => this._onState(m));
     link.on('welcome', () => {
@@ -222,7 +223,7 @@ class Screen {
     const shown = !!(this.win && !this.win.isDestroyed() && this.win.isVisible());
     // In Multi-device only when it was this computer that asked (by), or the sharer's own menu (no by).
     const ours = !m.by || !this.selfId || m.by === this.selfId;
-    if (this.remote.on && was && !was.on && !this.test && !shown && ours) this.open(false);
+    if (this.remote.on && was && !was.on && !this.test && !shown && ours && !this.virtualSpaceOwns?.(this.link.id)) this.open(false);
   }
 
   _onInfo(m) {

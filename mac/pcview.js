@@ -60,7 +60,7 @@ class PcView extends EventEmitter {
       this.wantStart = false;
       // The other computer just started sharing (its menu, its window): watch it here. Not on
       // connecting to one that already shares (was: null), which would pop the window every time.
-      if (this.remote.on && was && !was.on && !this.isOpen) return void this.show();
+      if (this.remote.on && was && !was.on && !this.isOpen && !this.virtualOwns?.()) return void this.show();
       this.emit('change');
     });
     server.on('closed', () => {
@@ -116,6 +116,7 @@ class PcView extends EventEmitter {
   // The size we'd like for Extend on the PC: this Mac's main screen in points (text the same size
   // as here, and a light stream for the lowest latency).
   _policy() {
+    if (this.virtualOwns?.()) return;
     const d = screen.getPrimaryDisplay();
     const even = (v) => Math.round(v / 2) * 2;
     const watching = this.isOpen && !this.win.isMinimized();
@@ -135,6 +136,7 @@ class PcView extends EventEmitter {
   }
 
   _onOffer(m) {
+    if (this.virtualOwns?.()) return;
     // Only into an open window (an older app may offer before anyone opened it: ignored).
     if (!this.isOpen || typeof m.sdp !== 'string' || !/^screen/.test(String(m.kind))) return;
     this.session = m.session;

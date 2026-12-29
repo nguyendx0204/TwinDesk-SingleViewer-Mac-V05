@@ -408,6 +408,7 @@ class Kvm {
   }
 
   applyConfig() {
+    if (this.virtualCapture) return this.virtualCapture.configure();
     const k = this.cfg;
     const portals = this._portalList();
     const edge = this._edgeConfig();
@@ -680,6 +681,7 @@ class Kvm {
   }
 
   _onHelper(name, msg) {
+    if (this.virtualCapture) return this.virtualCapture.event(name, msg);
     switch (name) {
       case 'portal':
         this._onPortal(msg);
@@ -942,6 +944,7 @@ class Kvm {
   // ---- driven (a device drives this computer) ----
 
   _onTake(m, from) {
+    if (this.virtualCapture) return this._send(from, {t:T.KVM_REFUSE, route:m.route, why:P.REFUSE.BUSY});
     if (m.drag) console.log('[drag] in from ' + this._dragName(from) + ': ' + (Number(m.drag.count) || 0) + ' item(s)');
     console.log('[kvm] take from ' + from + ' route ' + m.route + ' side ' + m.side + ' (this computer is ' + this.mode + ')');
     const route = Number(m.route) || 0;
@@ -1341,6 +1344,7 @@ class Kvm {
   }
 
   shutdown() {
+    this.virtualCapture?.stop('Quit');
     if (this.mode === 'driving') this._release('');
     else if (this.mode === 'driven') this._drivenHome('', false);
     this.helper.stop();

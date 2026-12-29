@@ -315,6 +315,7 @@ namespace MacShare
                     case "portalCapabilities": c["version"] = Capture.PortalVersion; break; // cursor portals (Portals.cs)
                     case "placePortal": if (!capture.PlacePortal(c)) error = "invalid portal destination"; break;
                     case "kvmConfig":
+                        capture.SingleViewerEscape = Json.Bool(c, "singleViewerEscape", false);
                         capture.TakeBack = Json.Bool(c, "takeBack", true);
                         capture.SetPortals(c);
 #if MULTI
@@ -639,6 +640,9 @@ namespace MacShare
                         Native.GetCursorPos(out cur);
                         c["cursor"] = new int[] { cur.x, cur.y };
                         c["capturing"] = capture.Capturing;
+#if MULTI
+                        c["viewerEdge"] = capture.ViewerEdgeStatus();
+#endif
                         break;
                     default: error = "unknown command"; break;
                 }
@@ -651,6 +655,9 @@ namespace MacShare
             reply["ok"] = error == null;
             if (error != null) reply["error"] = error;
             if (cmd == "info") { reply["cursor"] = c["cursor"]; reply["capturing"] = c["capturing"]; }
+#if MULTI
+            if (cmd == "info") reply["viewerEdge"] = c["viewerEdge"];
+#endif
             if (cmd == "unswallow" && c.ContainsKey("held")) reply["held"] = c["held"];
             if (cmd == "displays") reply["displays"] = c["displays"];
             if (cmd == "caps" && c.ContainsKey("on")) reply["on"] = c["on"];

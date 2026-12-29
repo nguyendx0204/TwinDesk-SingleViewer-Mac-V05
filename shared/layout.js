@@ -29,7 +29,7 @@ const World = require('./layout-world.js');
 const SIDES = ['left', 'right', 'top', 'bottom'];
 const OPPOSITE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
 const LIMIT = 64; // |x| and |y| stay within this (untrusted input)
-const MAX_CELLS = 10; // P.MAX_DEVICES plus this device
+const MAX_CELLS = 65; // 64 remote devices plus this device.
 
 const isCoord = (n) => Number.isInteger(n) && Math.abs(n) <= LIMIT;
 

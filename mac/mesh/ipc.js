@@ -2,7 +2,7 @@
 // Actions from the control window (and the menu bar): validate, save settings, apply.
 'use strict';
 
-const { ipcMain, shell, app, screen, dialog, clipboard, Menu } = require('electron');
+const { ipcMain, shell, app, screen, dialog, clipboard, Menu, BrowserWindow } = require('electron');
 const P = require('../../shared/protocol.js');
 const CL = require('../../shared/cursorlock.js');
 const Crossing = require('../../shared/crossing.js');
@@ -66,6 +66,7 @@ const SCHEMA = {
 
 function setupIpc(ctx) {
   require('../../shared/preset-input.js').registerRecorder(ipcMain, ctx.kvm);
+  require('./virtual-ipc')(ctx, { BrowserWindow, ipcMain });
   const { settings, pushState } = ctx;
   const t = ctx.t || ((text) => text);
 

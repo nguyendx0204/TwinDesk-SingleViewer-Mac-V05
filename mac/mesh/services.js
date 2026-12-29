@@ -221,6 +221,11 @@ function startServices({ server, getSettings, pushState, shown = () => true, onH
     if (m.on === true && !v.isOpen) v.show();
     else if (m.on !== true && v.isOpen) v.win.close(); // that stream stopped: its window goes
   });
+  const viewerStates = new Map();
+  meshHub.bus.on(P.T.SCREEN_STATE, (m, id) => { if (!m.ch) viewerStates.set(id, m); });
+  meshHub.bus.onPeer('closed', id => viewerStates.delete(id));
+  pcView.viewerStates = viewerStates;
+  pcView.viewerPeer = () => viewRoute.targetId;
   pcViewRef = pcView;
   pcView.on('change', () => setImmediate(() => viewRoute.refresh())); // closed: it follows the selection again (later: never inside a move)
   meshHub.bus.on(P.T.SCREEN_STATE, (m, from) => {

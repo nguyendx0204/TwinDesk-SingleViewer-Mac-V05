@@ -233,7 +233,7 @@ async function sync(...ds) {
   const away = path.join(base, 'away');
   fs.mkdirSync(away, { recursive: true });
   fs.writeFileSync(path.join(away, '.bashrc'), 'mine');
-  fs.symlinkSync(away, file(c, 'linkdir'));
+  fs.symlinkSync(away, file(c, 'linkdir'), process.platform === 'win32' ? 'junction' : 'dir');
   tick();
   write(b, 'linkdir/.bashrc', 'evil');
   write(b, 'linkdir/new.sh', 'evil');

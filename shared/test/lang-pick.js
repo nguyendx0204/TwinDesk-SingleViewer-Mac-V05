@@ -25,7 +25,19 @@ for (const f of fs.readdirSync(path.join(ROOT, 'shared/lang'))) {
 for (const s of ['', '?language=en', '?language=xx', '?language=../../evil', '?language=%22%3E%3Cscript%3E']) assert.deepStrictEqual(written(s), [], s);
 
 // Every page that reads English also reads pick.js (and no other catalog by name), right after it.
-const pages = require('child_process').execFileSync('git', ['ls-files', '*.html'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+// Release source ZIPs have no Git index. Inspect their actual source pages too,
+// excluding dependencies and generated copies of the same application.
+function sourcePages(dir, prefix = '') {
+  const pages = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const relative = prefix + entry.name;
+    if (entry.isDirectory() && !['node_modules', 'dist', '.git', 'bin'].includes(entry.name))
+      pages.push(...sourcePages(path.join(dir, entry.name), relative + '/'));
+    else if (entry.isFile() && entry.name.endsWith('.html')) pages.push(relative);
+  }
+  return pages;
+}
+const pages = sourcePages(ROOT);
 let n = 0;
 for (const p of pages) {
   const html = fs.readFileSync(path.join(ROOT, p), 'utf8');

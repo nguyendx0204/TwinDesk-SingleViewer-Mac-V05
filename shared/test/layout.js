@@ -38,8 +38,8 @@ const L = require('../layout');
   assert.strictEqual(L.normalize({ rev: -1, cells: {} }).rev, 0);
   assert.strictEqual(L.normalize({ rev: 'x', cells: {} }).rev, 0);
   const many = {};
-  for (let i = 0; i < 30; i++) many['d' + String(i).padStart(2, '0')] = { x: i, y: 0 };
-  assert.strictEqual(Object.keys(L.normalize({ rev: 1, cells: many }).cells).length, 10, 'at most MAX_DEVICES cells');
+  for (let i = 0; i < 100; i++) many['d' + String(i).padStart(2, '0')] = { x: i % 50, y: Math.floor(i / 50) };
+  assert.strictEqual(Object.keys(L.normalize({ rev: 1, cells: many }).cells).length, 65, '64 remote devices plus host');
 }
 
 // ---- view: the same on every device for the same ids, never depends on order ----

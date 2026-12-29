@@ -743,6 +743,7 @@ static void multi_edge_push(int x, int y, unsigned mask, double rdx, double rdy)
     JOut o;
     jo_begin(&o);
     jo_str(&o, "event", "edge");
+    jo_num(&o, "screenX", x); jo_num(&o, "screenY", y);
     jo_num(&o, "crossingFlags", crossing_bits());
     { unsigned long mw = wins_move_take(1); if (mw) { int fx, fy; wins_move_from(&fx, &fy); jo_num(&o, "moving", (double)mw); jo_num(&o, "fromX", fx); jo_num(&o, "fromY", fy); } } // a grabbed window goes along
     jo_str(&o, "side", side_name(s));

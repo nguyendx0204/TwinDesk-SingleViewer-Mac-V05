@@ -89,6 +89,7 @@ func handle(_ line: String) {
   case "portalCapabilities":
     reply(id, ["version": 3, "localDisplays": true])
   case "kvmConfig":
+    Capture.shared.singleViewerEscape = (msg["singleViewerEscape"] as? Bool) ?? false
     Capture.shared.emergencyShortcut = EmergencyShortcut((msg["emergencyKeys"] as? String) ?? EmergencyShortcut.fallback)
     Capture.shared.edgeZones = zones(msg["zones"])
     Capture.shared.crossingModifier = (msg["crossingModifier"] as? String) ?? ""

@@ -1,3 +1,5 @@
+> **Bản tùy chỉnh Single Viewer V0.5, nền TwinDesk 3.6.5:** giữ Virtual Space, chuyển máy qua bốn cạnh, xem toàn màn hình và Esc về host. Xem [hướng dẫn sử dụng, build và nâng cấp](SINGLE_VIEWER.md). Nội dung bên dưới là tài liệu của dự án gốc.
+
 <p align="center">
   <img src=".github/assets/icon.png" width="112" alt="TwinDesk icon">
 </p>

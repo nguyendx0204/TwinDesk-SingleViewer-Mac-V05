@@ -53,6 +53,7 @@ function close(...nodes) {
   for (const n of nodes) {
     n.links.close();
     n.server.close();
+    (n.sessions || n.hub?.sessions)?.fxShared.fx2?.fx2.close();
   }
 }
 

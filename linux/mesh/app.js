@@ -8,6 +8,7 @@
   const t = window.I18n.t;
   const M = window.SidebarModel; // shared/sidebar-model.js: device tiles and the sections per kind
   const $ = (id) => document.getElementById(id);
+  $('virtual-space-open').onclick = () => window.macshare.openVirtualSpace().catch(console.error);
   const nav = $('nav');
   const pages = $('pages');
   const views = new Map(); // id -> { def, page, navBtn, stateEl, master, render }

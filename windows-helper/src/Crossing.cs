@@ -103,6 +103,7 @@ namespace MacShare
         public bool EmergencyActive; // a session is on (main: mode isn't home)
         public EmergencyShortcut Emergency = new EmergencyShortcut(EmergencyShortcut.Fallback);
         readonly EmergencyGate emergencyGate = new EmergencyGate();
+        public bool SingleViewerEscape; // Scoped to the local Single Viewer lease.
 
         public void SetEmergencyActive(bool on)
         {

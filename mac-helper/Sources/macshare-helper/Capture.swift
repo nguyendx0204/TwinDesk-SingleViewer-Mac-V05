@@ -108,6 +108,7 @@ final class Capture {
 #endif
   // The emergency return shortcut (#178), one-to-one and Multi-device.
   var emergencyActive = false
+  var singleViewerEscape = false
   var emergencyShortcut = EmergencyShortcut(EmergencyShortcut.fallback)
   private var emergencyGate = EmergencyInputGate()
   var allowsRemoteInput: Bool { emergencyGate.allowsInput }
@@ -975,7 +976,7 @@ final class Capture {
     // Stop locally before asking main to release the peer. This still works if main is delayed,
     // provided the event tap and helper are responsive. Never intercept the chord at home.
     if emergencyActive || capturing {
-      if emergencyShortcut.matches(keyCode: kc, flags: e.flags, down: down, kbType: e.getIntegerValueField(.keyboardEventKeyboardType)) {
+      if (singleViewerEscape && down && kc == 53) || emergencyShortcut.matches(keyCode: kc, flags: e.flags, down: down, kbType: e.getIntegerValueField(.keyboardEventKeyboardType)) {
         let wasCapturing = capturing
         emergencyGate.stop()
         if wasCapturing { stopCapture(side: nil, offset: nil, allowDrain: false) }
@@ -1176,6 +1177,7 @@ final class Capture {
         startCapture(mouse: true, keyboard: cfgKeyboard, side: hit.side) // capture first, so no motion leaks
         Flash.shared.leave(at: e.location, side: hit.side)
         var out: [String: Any] = ["event": "edge", "side": hit.side, "offset": hit.offset, "crossingFlags": crossingBits(e.flags)]
+        if singleViewerEscape { out["screenX"] = e.location.x; out["screenY"] = e.location.y }
         let moving = grab.take(keepUp: true)
         if moving != 0 { out["moving"] = moving; out["movingPid"] = WindowGrab.shared.pid } // a grabbed window goes along
         emit(out)

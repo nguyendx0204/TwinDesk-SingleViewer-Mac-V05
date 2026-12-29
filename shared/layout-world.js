@@ -27,7 +27,7 @@
   const SIDES = ['left', 'right', 'top', 'bottom'];
   const OPPOSITE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
   const LIMIT = 200000; // |x| and |y| of a position (untrusted input)
-  const MAX_DEVICES = 10;
+  const MAX_DEVICES = 65; // 64 remote devices plus the local host.
   const MIN_TOUCH = 40; // points: a shorter overlap doesn't count as a way through
   const PC = [{ id: 'screen', x: 0, y: 0, w: 1920, h: 1080 }];
   const PHONE = [{ id: 'screen', x: 0, y: 0, w: 412, h: 915 }];

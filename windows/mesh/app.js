@@ -10,6 +10,8 @@
   const $ = (id) => document.getElementById(id);
   const nav = $('nav');
   const pages = $('pages');
+  const virtualSpaceButton = $('virtual-space-open');
+  if (virtualSpaceButton) virtualSpaceButton.addEventListener('click', () => window.macshare.openVirtualSpace().catch((e) => console.error('[virtual-space] open:', e)));
   const views = new Map(); // id -> { def, page, navBtn, stateEl, master, render }
   let current = null;
 

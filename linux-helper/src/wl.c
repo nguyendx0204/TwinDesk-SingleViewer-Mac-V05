@@ -897,6 +897,7 @@ static void on_motion(double rdx, double rdy, double tMs) {
     JOut o;
     jo_begin(&o);
     jo_str(&o, "event", "edge");
+    jo_num(&o, "screenX", (int)px); jo_num(&o, "screenY", (int)py);
     jo_num(&o, "crossingFlags", crossing_bits());
     jo_str(&o, "side", side_name(s));
     jo_num(&o, "offset", round(offset * 10000) / 10000);

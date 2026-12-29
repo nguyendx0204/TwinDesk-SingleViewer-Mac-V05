@@ -1,0 +1,39 @@
+name: TwinDesk 3.6.5 Single Viewer V0.5 Windows Portable
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        working-directory: windows
+        run: npm ci
+      - name: Build portable x64 preview
+        working-directory: windows
+        env:
+          TWINDESK_UNSIGNED_PREVIEW: '1'
+        run: node installer/build.js portable x64
+      - name: Check four edges with simulated input and WebRTC peers
+        run: |
+          node windows/node_modules/electron/cli.js tools/four.cjs
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path ../evidence/four.json)) { throw "Viewer test failed: $LASTEXITCODE" }
+          Get-Content ../evidence/four.json
+      - name: Collect portable and checksum
+        run: |
+          mkdir out
+          $version = (Get-Content windows/package.json -Raw | ConvertFrom-Json).version
+          $file = "TwinDesk-SingleViewer-V0.5-$version-Windows-x64-Portable.exe"
+          Copy-Item windows/dist/TwinDesk-Portable-*.exe "out/$file"
+          $hash = (Get-FileHash "out/$file").Hash.ToLowerInvariant()
+          "$hash  $file" | Set-Content out/SHA256SUMS -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TwinDesk-3.6.5-V0.5-Windows-x64
+          path: out/
+          if-no-files-found: error

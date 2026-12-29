@@ -483,6 +483,9 @@ namespace MacShare
                 e["on"] = secure;
                 emit(e);
             }
+#if MULTI
+            if (!secure) SingleViewerCursorTick();
+#endif
             CheckDeadman();
         }
 
@@ -521,6 +524,10 @@ namespace MacShare
                 return Native.CallNextHookEx(mouseHook, nCode, wParam, lParam); // Rule 4: our own
             }
             int msg = wParam.ToInt32();
+#if MULTI
+            if (!capturing && msg == Native.WM_MOUSEMOVE && (m.flags & Native.LLMHF_INJECTED) != 0 && SingleViewerInjectedMove(m))
+                return (IntPtr)1; // Begin parked the pointer; do not apply this old absolute move.
+#endif
             if (!capturing && mouseArrivalGuard && msg == Native.WM_MOUSEMOVE && (m.flags & Native.LLMHF_INJECTED) == 0)
             {
                 uint now = unchecked((uint)Environment.TickCount);
@@ -540,6 +547,9 @@ namespace MacShare
             if (msg == Native.WM_MOUSEMOVE)
             {
                 int dx = m.pt.x - parked.X, dy = m.pt.y - parked.Y;
+#if MULTI
+                ViewerCapturedMotion(m, ref dx, ref dy);
+#endif
                 if ((DateTime.UtcNow - parkedAt).TotalMilliseconds < StaleMs && (Math.Abs(dx) > StalePx || Math.Abs(dy) > StalePx))
                     return (IntPtr)1; // from before the park
                 if (dx != 0 || dy != 0)
@@ -557,7 +567,10 @@ namespace MacShare
                         if (lane == 0) Lane.Totals(k, lr, lmn, lcx, lcy); // the lane is down: its totals go with the move
                         Forward(k);
                     }
-                    Shake.Feed(dx / s, dy / s, emit); // after it went: shaken, the pointer comes home (Shake.cs)
+                    // Injected recentering in Single Viewer can resemble rapid reversals.
+                    // Keep physical shake and the ordinary TwinDesk gesture unchanged.
+                    if (SingleViewerEscape && (m.flags & Native.LLMHF_INJECTED) != 0) Shake.Home.Reset();
+                    else Shake.Feed(dx / s, dy / s, emit);
                 }
             }
             else if (button >= 0 && (down || up))
@@ -613,6 +626,14 @@ namespace MacShare
             bool fakeCtrl = k.vkCode == 0xA2 && k.scanCode == 0x21D;
             if (!fakeCtrl) NoteModifier(k.vkCode, down); // hold-to-cross and the emergency shortcut (Crossing.cs)
             if (!fakeCtrl) NotePortalKey(code, down); // a portal's key held (Portals.cs)
+            if (SingleViewerEscape && (EmergencyActive || capturing) && down && code == "Escape")
+            {
+                if (capturing) Stop(null, 0);
+                DriveOther = false; EmergencyActive = false;
+                emergencyVks.Add(k.vkCode);
+                emit(Ev("emergency"));
+                return (IntPtr)1;
+            }
             if (CheckEmergency(k.vkCode, code, down)) return (IntPtr)1;
             if (emergencyVks.Contains(k.vkCode)) { if (!down) emergencyVks.Remove(k.vkCode); return (IntPtr)1; } // the emergency key's repeats and release
             bool hotkey = !fakeCtrl && DetectHotkey(k.vkCode, down);

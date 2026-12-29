@@ -29,12 +29,12 @@
     HELLO_TIMEOUT_MS: 4000, // no `welcome` this long after hello = try again (an answer comes at once; not the silence limit)
     // Multi-device only (docs/mesh.md): many devices at once. A link that is selected, driving or being
     // driven keeps PING_MS/TIMEOUT_MS; the others are checked more rarely so ten links cost little.
-    MAX_DEVICES: 10,
+    MAX_DEVICES: 64,
     IDLE_PING_MS: 5000,
     IDLE_TIMEOUT_MS: 15000,
     INBOUND_WAIT_MS: 5000, // two computers that hold each other as hosts: the larger id waits this long for the other to dial
     POOL_SEEN_LIMIT: 200, // (origin, seq) pairs remembered per pool for dedupe
-    POOL_MAX_HOPS: 9, // one less than MAX_DEVICES: enough for a chain of ten (duplicates are dropped, so no storms)
+    POOL_MAX_HOPS: 63, // one less than MAX_DEVICES; dedupe prevents repeat delivery.
     BLE_TIMEOUT_MS: 20000, // the same through Bluetooth, where one big message takes seconds
     PAIR_TIMEOUT_MS: 60000,
     UNAUTH_TIMEOUT_MS: 70000, // Mac closes sockets that never authenticate

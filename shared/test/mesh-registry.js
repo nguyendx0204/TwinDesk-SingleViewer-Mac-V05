@@ -9,7 +9,7 @@ const { Mesh, keepalive } = require('../mesh.js');
 
 // The documented values (docs/mesh.md, protocol.js on feature/mesh). Written out here on purpose:
 // the tests check the numbers the design promises, not whatever a constant file says.
-const DOC = { MAX_DEVICES: 10, PING_MS: 1000, TIMEOUT_MS: 8000, IDLE_PING_MS: 5000, IDLE_TIMEOUT_MS: 15000 };
+const DOC = { MAX_DEVICES: 64, PING_MS: 1000, TIMEOUT_MS: 8000, IDLE_PING_MS: 5000, IDLE_TIMEOUT_MS: 15000 };
 
 // Fake send: records what was sent to a peer and reports success.
 function sink(log, id) {
@@ -53,18 +53,18 @@ function sink(log, id) {
   assert.ok(rosters.length >= 3, 'roster event fires on add and remove');
 }
 
-// 1b. The 11th peer is refused; a freed slot can be used again.
+// 1b. The 65th peer is refused; a freed slot can be used again.
 {
   const m = new Mesh({ selfId: 'A' });
   const max = DOC.MAX_DEVICES;
   for (let i = 1; i <= max; i++) {
     assert.strictEqual(m.addPeer({ id: 'p' + i, send: () => true }), true, `peer ${i} accepted`);
   }
-  assert.strictEqual(m.addPeer({ id: 'p11', send: () => true }), false, 'the 11th peer is refused');
+  assert.strictEqual(m.addPeer({ id: 'overflow', send: () => true }), false, 'the 65th peer is refused');
   assert.strictEqual(m.peers().length, max);
-  assert.strictEqual(m.get('p11'), null);
+  assert.strictEqual(m.get('overflow'), null);
   m.removePeer('p3');
-  assert.strictEqual(m.addPeer({ id: 'p11', send: () => true }), true, 'a freed slot is usable');
+  assert.strictEqual(m.addPeer({ id: 'overflow', send: () => true }), true, 'a freed slot is usable');
 }
 
 // 2. Roster messages update the roster; removing a peer clears it everywhere.

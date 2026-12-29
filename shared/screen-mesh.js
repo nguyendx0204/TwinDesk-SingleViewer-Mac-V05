@@ -10,7 +10,7 @@
 const SIDES = ['left', 'right', 'top', 'bottom'];
 const MODES = ['none', 'mirror', 'virtual', 'all'];
 const MAX_DISPLAYS = 8;
-const MAX_DEVICES = 10; // P.MAX_DEVICES: the targets a table can hold
+const MAX_DEVICES = 64; // P.MAX_DEVICES: the targets a table can hold
 const VIRTUAL_LIMIT = 1; // one virtual display adapter per computer for now
 const POS_LIMIT = 32768;
 const MIN_SIZE = 16;

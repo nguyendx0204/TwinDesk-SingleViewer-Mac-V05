@@ -5,6 +5,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const call = (name) => (...args) => ipcRenderer.invoke(name, ...args);
 
 contextBridge.exposeInMainWorld('macshare', {
+  openVirtualSpace: call('openVirtualSpace'),
   getState: call('getState'),
   setLanguage: call('setLanguage'),
   setLook: call('setLook'), // General › Appearance: theme and accent colour

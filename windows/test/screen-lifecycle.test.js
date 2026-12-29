@@ -164,6 +164,21 @@ test('Multi-device: a share another computer asked for opens no Monitor 2 here; 
   assert.equal(opened(''), true, 'its own menu');
   assert.equal(opened(undefined), true, 'an older sharer, as before');
 });
+test('Virtual Space owns a hidden viewer stream without opening or buffering Monitor 2', () => {
+  const f = fixture(); f.link.id = 'remote';
+  const screen = new Screen(f.opts);
+  screen.virtualSpaceOwns = id => id === 'remote';
+  screen._onState({ on: false, remote: true });
+  f.link.emit(P.T.SCREEN_STATE, { on: true, remote: true });
+  f.link.emit(P.T.STREAM_INFO, { width: 640, height: 360 });
+  f.link.emit(P.T.RTC_OFFER, { sdp: 'test', session: 7 });
+  assert.equal(screen.win, null);
+  assert.equal(screen.state.state, 'off');
+  assert.equal(screen.replay.length, 0);
+  screen.virtualSpaceOwns = () => false;
+  f.link.emit(P.T.STREAM_INFO, { width: 640, height: 360 });
+  assert.equal(screen.state.state, 'on');
+});
 test('receive input disabling releases the keys and buttons forwarded to the peer', () => {
   const f = fixture(); let allowed = true; f.opts.inputAllowed = () => allowed;
   const screen = new Screen(f.opts); screen.open(); screen.ready = true;

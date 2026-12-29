@@ -550,6 +550,7 @@ class Kvm extends EventEmitter {
   // Tell the helper where the crossing sides are and whether edge crossing is armed.
   // Call after settings.kvm or the link changed.
   config() {
+    if (this.virtualCapture) return this.virtualCapture.configure();
     const k = this.cfg;
     const edge = this._edgeConfig();
     const sides = edge.sides;
@@ -875,6 +876,7 @@ class Kvm extends EventEmitter {
   }
 
   _onHelper(name, ev) {
+    if (this.virtualCapture && ['edge','ev','captureEnded','shake','hotkey','emergency'].includes(name)) return this.virtualCapture.event(name, ev);
     const k = this.cfg;
     switch (name) {
       case 'flick': // files held over an edge whose device the mouse isn't shared with (shared/flick.js)
@@ -979,6 +981,7 @@ class Kvm extends EventEmitter {
 
   _onTake(m, from) {
     const refuse = (why) => this._send(from, { t: P.T.KVM_REFUSE, route: m.route, why });
+    if (this.virtualCapture) return refuse(P.REFUSE.BUSY);
     if (this.mode === 'driving') return refuse(P.REFUSE.BUSY);
     if (this.mode === 'driven' && from !== this.partner) return refuse(P.REFUSE.BUSY); // another device drives us
     if (!this._beDrivenFor(from) || !this._linkedFor(from) || this._pausedFor(from)) return refuse(P.REFUSE.NOT_ALLOWED);
@@ -1304,6 +1307,7 @@ class Kvm extends EventEmitter {
 
   // App quitting: give everything back.
   shutdown() {
+    this.virtualCapture?.stop('Quit');
     if (this.mode === 'driving') this.goHome('');
     else if (this.mode === 'driven') this._sendHome(undefined, '');
   }
