@@ -39,3 +39,15 @@ Kết quả mô phỏng không phải bảo đảm ứng dụng đã chạy đư
 - Trạng thái Android theo callback pointer capture thật; nhả chuột/phím khi mất focus và không gửi key-up Esc lẻ sang máy đích.
 - Chưa triển khai bố cục/chuyển liên tiếp nhiều máy qua cạnh trên Android. Không tính việc đóng viewer qua cạnh là hoàn tất yêu cầu này.
 - Chưa xác minh độ phân giải X11 thật, khôi phục sau crash/mất mạng thật, touch, bàn phím ngoài và pointer capture Android trên thiết bị.
+
+### Artifact CI đã tạo
+
+| Nền tảng | Commit | Run thành công | Artifact |
+| --- | --- | --- | --- |
+| Windows x64 portable | `b2eab80a` | [52616651115](https://github.com/nguyendx0204/TwinDesk-SingleViewer-Mac-V05/actions/runs/52616651115) | [Windows x64](https://github.com/nguyendx0204/TwinDesk-SingleViewer-Mac-V05/actions/runs/52616651115/artifacts/18185232118) |
+| Linux x64, ARM64 | `b2eab80a` | [52616651118](https://github.com/nguyendx0204/TwinDesk-SingleViewer-Mac-V05/actions/runs/52616651118) | [x64](https://github.com/nguyendx0204/TwinDesk-SingleViewer-Mac-V05/actions/runs/52616651118/artifacts/18183229827), [ARM64](https://github.com/nguyendx0204/TwinDesk-SingleViewer-Mac-V05/actions/runs/52616651118/artifacts/18185582427) |
+| Android Standard/Full | `f74e7802` | [52617297126](https://github.com/nguyendx0204/TwinDesk-SingleViewer-Mac-V05/actions/runs/52617297126) | [APK](https://github.com/nguyendx0204/TwinDesk-SingleViewer-Mac-V05/actions/runs/52617297126/artifacts/18186276532) |
+
+Windows đã qua kiểm thử policy/transport và Electron bốn cạnh trong CI. Linux đã build native helper, qua kiểm thử mirror-fit/tiến trình khôi phục và Electron, kiểm tra nội dung gói `.deb`/AppImage trên cả hai kiến trúc. Android đã build cả hai flavor, xác minh chữ ký APK và tạo checksum. Lần build Android đầu `52616651117` lỗi kiểu tham số JSON; commit `f74e7802` chỉ sửa lỗi Android này, không đổi mã Windows/Linux. Chưa build macOS ở đợt mirror-fit này.
+
+Các artifact là bản thử nghiệm, không phải kiểm thử thiết bị thật. Windows portable chưa ký chứng chỉ phát hành; khóa ký Android theo cấu hình CI, không bảo đảm cài đè APK cũ.
