@@ -28,6 +28,16 @@ Flick của 3.6.5 được tạm gỡ khỏi các cạnh khi Single Viewer nắm
 4. Mở **Open Virtual Space**, kéo máy vào cạnh và thứ tự mong muốn.
 5. Bấm **Start edge switching**, đưa chuột qua cạnh. Nhấn **Esc** để thoát.
 
+## Mirror theo kích thước host — thử nghiệm
+
+- Windows/macOS Single Viewer gửi kích thước pixel thật của màn hình host sang máy đích Linux. Máy đích phải chạy **X11**, cho phép chia sẻ/chuyển màn hình và điều khiển từ xa.
+- Đổi tạm độ phân giải **màn hình vật lý đang mirror**, giữ desktop và ứng dụng hiện tại; không tạo desktop Extend trống, không crop hay kéo giãn. Cửa sổ ứng dụng có thể bị hệ điều hành sắp xếp lại.
+- Chỉ chọn mode đã có trong `xrandr --query`. Không tự tạo modeline; nếu màn hình không hỗ trợ đúng kích thước host thì báo lỗi và không mở Single Viewer. Host và Lubuntu đều cần bản cập nhật này.
+- Khi đóng viewer, mất kết nối hoặc thoát ứng dụng, khôi phục mode cũ. Một tiến trình bảo vệ riêng cố gắng khôi phục khoảng 6 giây sau khi tiến trình chính chết, nếu X11 còn hoạt động. Không bảo đảm khôi phục khi cả phiên đồ họa/hệ điều hành bị lỗi; không ghi đè một kích thước khác do người dùng đổi thủ công.
+- Android: mở viewer có sẵn, chọn **Host resolution: On** để yêu cầu kích thước vùng xem trên Lubuntu. Hỗ trợ cảm ứng và chuột/phím ngoài; **Capture mouse · edges return** giữ chuột khi viewer có focus. Esc nhả chuột; đi quá một trong bốn cạnh khi không giữ phím/nút chuột sẽ đóng viewer và trở về ứng dụng Android.
+- **Android chưa có bố cục/xâu chuỗi nhiều máy qua bốn cạnh như desktop.** Không bắt chuột toàn hệ thống hay tự bật viewer từ ứng dụng khác. Độ phân giải dọc/lẻ của điện thoại thường không có trên màn hình Lubuntu; khi đó cần tắt tùy chọn hoặc chọn cấu hình hiển thị tương thích, không tự cắt/kéo hình.
+- Chưa xác minh trên Lubuntu/Android vật lý. Lựa chọn Host resolution của Android là tùy chọn thử nghiệm, không phải cam kết phủ toàn bộ panel có notch/cutout.
+
 ## Build
 
 GitHub Actions: chọn workflow có tên **TwinDesk 3.6.5 Single Viewer V0.5**, chọn đúng nhánh nâng cấp rồi **Run workflow**. Tải file trong Artifacts. Các workflow này chỉ tạo artifact, không tự phát hành release.
@@ -54,6 +64,9 @@ node shared/test/virtual-session.test.js
 node shared/test/virtual-stream.test.js
 node shared/test/virtual-transport.test.js
 node shared/test/virtual-scale.test.js
+node shared/test/mirror-fit.js
+node shared/test/mirror-fit-guard.js
+node shared/test/pcscreen-mirror-fit.test.js
 ```
 
 Kiểm thử Electron trên Linux (cần phiên đồ họa hoặc `xvfb-run -a`):

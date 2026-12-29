@@ -24,7 +24,9 @@ module.exports = function setupVirtual(ctx, { BrowserWindow, ipcMain } = require
     },
     dismiss: () => { if (virtualSpaceWindow && !virtualSpaceWindow.isDestroyed()) { virtualSpaceWindow.setAlwaysOnTop(false); virtualSpaceWindow.setSimpleFullScreen(false); virtualSpaceWindow.hide(); } },
   }));
-  const virtualTransport = () => transport || (transport = new (require('./virtual-space-transport').VirtualTransport)(ctx, packet => {
+  const virtualContext = Object.create(ctx);
+  virtualContext.hostSize = () => require('../../shared/virtual-space/host-size').hostSize(require('electron').screen);
+  const virtualTransport = () => transport || (transport = new (require('./virtual-space-transport').VirtualTransport)(virtualContext, packet => {
     if (virtualSpaceWindow && !virtualSpaceWindow.isDestroyed()) virtualSpaceWindow.webContents.send('vs:packet', packet);
   }));
   const ownsVirtual = e => virtualSpaceWindow && !virtualSpaceWindow.isDestroyed() && e.sender === virtualSpaceWindow.webContents && e.senderFrame === virtualSpaceWindow.webContents.mainFrame;

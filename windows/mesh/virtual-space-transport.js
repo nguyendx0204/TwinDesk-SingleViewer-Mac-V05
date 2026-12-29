@@ -9,6 +9,12 @@ class VirtualTransport {
       ctx.hub.bus.on(type, (m, id) => {
         const s = this.slots.get(id);
         if (!s || s.kind !== 'rtc' || m.ch) return;
+        if (type === P.T.STREAM_STOP && s.fit && !s.fitReady) { s.fitPackets.length = 0; return; }
+        if (m.mirrorFitError) { this.error(s, String(m.mirrorFitError)); return; }
+        if (s.fit && m.mirrorFit?.width === s.fit.width && m.mirrorFit?.height === s.fit.height) {
+          s.fitReady = true; clearTimeout(s.fitTimer);
+          for (const packet of s.fitPackets.splice(0)) this.packet(s, packet);
+        }
         if (this.conflict(id)) { this.error(s, 'Receive Screen already owns this device'); return; }
         if (type === P.T.RTC_OFFER) s.session = m.session;
         if (type === P.T.SCREEN_STATE) s.inputAllowed = m.input === true;
@@ -16,7 +22,12 @@ class VirtualTransport {
         if (type === P.T.SCREEN_STATE && m.remote && !m.on && !s.started) {
           s.started = true; this.ctx.hub.bus.send(id, { t: P.T.SCREEN_CTL, share: true, mode: 'mirror' });
         }
-        this.packet(s, { kind: 'rtc', message: m });
+        const packet = { kind: 'rtc', message: m };
+        if (s.fit && !s.fitReady && [P.T.RTC_OFFER, P.T.RTC_ICE].includes(type)) {
+          if (s.fitPackets.length >= 128) return this.error(s, 'Too much signalling before resolution confirmation');
+          s.fitPackets.push(packet);
+        }
+        else this.packet(s, packet);
       });
     }
     ctx.hub.bus.onPeer('closed', id => { const s = this.slots.get(id); if (s) this.error(s, 'Device disconnected'); });
@@ -49,7 +60,12 @@ class VirtualTransport {
     }
     try {
       if (s.kind === 'rtc') {
-        this.ctx.hub.bus.send(id, { t: P.T.SCREEN_POLICY, accept: true, width: 1920, height: 1080 });
+        const size = this.ctx.hostSize?.() || { width: 1920, height: 1080 };
+        if (session.peerOs === P.OS.LINUX && this.ctx.hostSize) {
+          s.fit = size; s.fitPackets = [];
+          s.fitTimer = setTimeout(() => this.error(s, 'Lubuntu did not confirm host resolution. Update TwinDesk on Lubuntu and use X11.'), 8000);
+        }
+        this.ctx.hub.bus.send(id, { t: P.T.SCREEN_POLICY, accept: true, ...size, ...(session.peerOs === P.OS.LINUX && this.ctx.hostSize ? { mirrorFit: size } : {}) });
         // The existing sender enforces its owner's remote sharing permission. Mirror only.
         this.ctx.hub.bus.send(id, { t: P.T.SCREEN_CTL, share: true, mode: 'mirror' });
       } else {
@@ -76,7 +92,7 @@ class VirtualTransport {
   }
   controllable(id, token) {
     const s = this.slots.get(id);
-    return !!s && s.token === token && (s.kind === 'scrcpy' ? !!s.stream?.control && !s.stream.closed && !s.stream.control.destroyed : s.inputAllowed === true && s.streamInput !== false);
+    return !!s && s.token === token && (!s.fit || s.fitReady === true) && (s.kind === 'scrcpy' ? !!s.stream?.control && !s.stream.closed && !s.stream.control.destroyed : s.inputAllowed === true && s.streamInput !== false);
   }
   input(id, token, m) {
     const s = this.slots.get(id);
@@ -102,6 +118,7 @@ class VirtualTransport {
     const s = this.slots.get(id);
     if (!s || s.token !== token) return;
     this.slots.delete(id);
+    clearTimeout(s.fitTimer);
     if (s.stream && !s.starting) s.stream.stop();
     if (s.kind === 'rtc' && !this.conflict(id)) this.ctx.hub.bus.send(id, { t: P.T.SCREEN_POLICY, accept: false });
     // Leave the owner's share mode unchanged; only release our viewer policy.

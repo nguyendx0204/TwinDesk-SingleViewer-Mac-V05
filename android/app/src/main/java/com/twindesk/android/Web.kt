@@ -24,6 +24,7 @@ class WebHost(ctx: Context, page: String, private val core: Core, private val ov
     // Set: what the page sends goes here instead of to the computer (an app window, PcApps.kt, adds its wid).
     @Volatile var outbound: ((JSONObject) -> Unit)? = null
     private var ready = false
+    var onPointerCaptureChange: ((Boolean) -> Unit)? = null
     private val queue = mutableListOf<JSONObject>()
     private val videoDecoders by lazy {
         runCatching { MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder } }
@@ -31,7 +32,12 @@ class WebHost(ctx: Context, page: String, private val core: Core, private val ov
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    val view: WebView = WebView(ctx).apply {
+    val view: WebView = object : WebView(ctx) {
+        override fun onPointerCaptureChange(hasCapture: Boolean) {
+            super.onPointerCaptureChange(hasCapture)
+            this@WebHost.onPointerCaptureChange?.invoke(hasCapture)
+        }
+    }.apply {
         // As tall as its place: without this a page's own height (vh) is 0 in Compose, and all it puts by it is at the top (#872).
         layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
         settings.javaScriptEnabled = true
@@ -212,6 +218,23 @@ class Screen(core: Core) : Feature(core) {
     private var wantStart = false // the viewer opened before we knew whether the Mac shares
     private var startedByUs = false // we started the Mac's sharing: stop it when the viewer closes
     @Volatile var autoOpened = false; private set // the computer started sharing and opened the viewer: it closes when that stops
+    @Volatile var fitHost = false; private set
+    private var hostViewport: Pair<Int, Int>? = null
+
+    fun fitHost(on: Boolean) {
+        fitHost = on
+        spaceNote = ""
+        stickyNote = false
+        hostViewport?.let { (w, h) -> if (viewing) sendPolicy(w, h) }
+        core.changed()
+    }
+
+    private fun sendPolicy(w: Int, h: Int) {
+        hostViewport = w to h
+        val policy = msg("screen.policy", "accept" to true, "width" to w, "height" to h)
+        if (fitHost && core.host?.os == "linux") policy.put("mirrorFit", msg("width" to w, "height" to h))
+        core.send(policy)
+    }
 
     val sharing get() = state?.optBoolean("on") == true
     val mode get() = state?.optString("mode") ?: ""
@@ -261,11 +284,11 @@ class Screen(core: Core) : Feature(core) {
     fun resize(h: WebHost, w: Int, hpx: Int) {
         if (host !== h || !viewing || w <= 0 || hpx <= 0) return
         if (core.link.ble) waitWifi = w to hpx
-        else core.send(msg("screen.policy", "accept" to true, "width" to w, "height" to hpx))
+        else sendPolicy(w, hpx)
     }
 
     private fun policy(w: Int, hpx: Int) {
-        core.send(msg("screen.policy", "accept" to true, "width" to w, "height" to hpx))
+        sendPolicy(w, hpx)
         // Show the Mac's screen = the Mac starts sharing, in the mode used last.
         if (state == null) wantStart = true else startIfNeeded()
         core.changed()
@@ -800,6 +823,15 @@ class Screen(core: Core) : Feature(core) {
     override fun onMessage(t: String, m: JSONObject): Boolean {
         when (t) {
             "screen.state" -> {
+                if (m.has("mirrorFitError")) {
+                    spaceNote = m.optString("mirrorFitError")
+                    stickyNote = true
+                    wantStart = false
+                    host?.post(msg("viewer.input", "on" to false))
+                    host?.post(msg("stream.stop"))
+                    core.changed()
+                    return true
+                }
                 val was = state
                 state = m
                 host?.post(msg("viewer.input", "on" to pointerInput()))

@@ -70,7 +70,10 @@ class PcScreen {
       // A viewer that only says accept keeps the size it told before (Windows viewers send no size).
       const width = n(m.width) || (m.width === undefined ? this.mac.width : 0);
       const height = n(m.height) || (m.height === undefined ? this.mac.height : 0);
-      this.mac = { accept: m.accept === true, width, height, told: true, multi: m.multi === true }; // multi: that viewer takes extra streams (shared/screen-ch.js)
+      this.mac = { accept: m.accept === true, width, height, told: true, multi: m.multi === true,
+        mirrorFit: m.accept === true ? require('./mirror-fit').size(m.mirrorFit) : null,
+        mirrorFitInvalid: m.accept === true && m.mirrorFit != null && !require('./mirror-fit').size(m.mirrorFit) };
+      this.mirrorFitDeadline = 0;
       if (this.mode === 'extend' && this.cfg.extendSize === 'mac' && size !== this.mac.width + 'x' + this.mac.height) this.sizeExtend();
       else this.apply();
     });
@@ -268,20 +271,58 @@ class PcScreen {
     // Why nothing is sent, once per change (#256: "the virtual screen is there, the other side shows nothing").
     this._why(!want && this.mode !== 'off' ? (!connected ? 'its device isn’t connected' : this.busy ? 'the screen is starting'
       : !this.mac.accept ? 'nobody watches there (its viewer’s screen.policy)' : 'the session is on Bluetooth') : '');
-    if (!want) return this._stopSend(connected);
-    const d = await this._target();
+    if (!want) {
+      this._stopSend(connected);
+      await this._releaseMirrorFit();
+      return;
+    }
+    let d = await this._target();
     if (!d) this._why(this.mode === 'extend' ? 'the virtual monitor isn’t among the displays (its position as the helper sees it didn’t match any)' : 'no display to share');
-    if (!d) return this._stopSend(true);
+    if (!d) { this._stopSend(true); await this._releaseMirrorFit(); return; }
+    if (this.mac.mirrorFit || this.mac.mirrorFitInvalid) {
+      try {
+        if (this.mac.mirrorFitInvalid) throw Error('Invalid host resolution');
+        if (WAYLAND) throw Error('Host-sized mirror currently requires a Lubuntu X11 session');
+        if (this.mode !== 'mirror' || !this.cfg.remote || !this.input.allowed) throw Error('Allow remote screen switching and control on Lubuntu before using host-sized mirror');
+        if (this.mirrorFitReady?.width !== this.mac.mirrorFit.width || this.mirrorFitReady?.height !== this.mac.mirrorFit.height) this._stopSend(true);
+        this.mirrorFitHeld = true;
+        const wanted = this.mac.mirrorFit;
+        await require('./mirror-fit').mirrorFit.acquire(this, screenRect(d), wanted);
+        if (!this.mac.accept || this.mode === 'off' || this.link.status.state !== 'connected') { await this._releaseMirrorFit(); return; }
+        if (this.mac.mirrorFit !== wanted) { this.again = true; return; }
+        d = await this._target();
+        const current = screenRect(d);
+        // Electron can announce the XRandR resize just after the command returns.
+        if (current.width !== this.mac.mirrorFit.width || current.height !== this.mac.mirrorFit.height) {
+          this._stopSend(true);
+          if (!this.mirrorFitDeadline) this.mirrorFitDeadline = Date.now() + 4000;
+          if (Date.now() >= this.mirrorFitDeadline) throw Error('The desktop did not announce the requested X11 resolution');
+          clearTimeout(this.mirrorFitRetry);
+          this.mirrorFitRetry = setTimeout(() => this.apply(), 150);
+          return;
+        }
+        this.mirrorFitReady = { ...this.mac.mirrorFit };
+        this.mirrorFitDeadline = 0;
+        this.sendState();
+      } catch (error) {
+        this._stopSend(true);
+        await this._releaseMirrorFit();
+        this.status.error = error.message;
+        this.stateKey = '';
+        this.link.send({ t: T.SCREEN_STATE, on: false, mirrorFitError: error.message });
+        return;
+      }
+    } else await this._releaseMirrorFit();
     const rect = screenRect(d);
     // Wayland: rect is in logical pixels (right for input), so a scaled screen (1920 × 1080 at 1.6×
     // is 1200 × 675) was captured below its real size. The stream is in physical pixels (#421).
     const k = WAYLAND ? d.scaleFactor || 1 : 1;
     const even = (v) => Math.round(v / 2) * 2;
-    const [width, height] = this._streamSize({ width: even(rect.width * k), height: even(rect.height * k) });
+    const [width, height] = this.mac.mirrorFit ? [this.mac.mirrorFit.width, this.mac.mirrorFit.height] : this._streamSize({ width: even(rect.width * k), height: even(rect.height * k) });
     const fps = PcScreen.fps(d, this.cfg.fps);
     // Playback › Steady is set up per session (shared/screencodec.js steady()): a change starts a new one.
     const steady = !!(this.settings.monitor && this.settings.monitor.pacing === 'steady');
-    const key = [d.id, rect.x, rect.y, rect.width, rect.height, width, this.cfg.mbps, this.cfg.sound, fps, transport, steady].join(',');
+    const key = [d.id, rect.x, rect.y, rect.width, rect.height, width, height, this.cfg.mbps, this.cfg.sound, fps, transport, steady].join(',');
     if (this.sending && this.sending.key === key) return;
     const pickKey = WAYLAND ? this.mode + ':' + d.id : '';
     let src = pickKey ? picked.get(pickKey) : null;
@@ -365,6 +406,7 @@ class PcScreen {
   sendState() {
     if (this.link.status.state !== 'connected') return void (this.stateKey = '');
     const msg = { t: T.SCREEN_STATE, on: this.mode !== 'off', mode: this.mode, remote: this.cfg.remote, input: !!this.input.allowed, modes: this._modes(), touch: true };
+    if (this.mirrorFitReady) msg.mirrorFit = this.mirrorFitReady;
     if (this.place && this.mode !== 'off') msg.place = this.place; // Multi-device: which of the viewer's monitors it fills (the sharing map; older viewers ignore it)
     const key = JSON.stringify(msg);
     if (key === this.stateKey) return;
@@ -448,7 +490,20 @@ class PcScreen {
   // Sharing ends with the app; the virtual monitor too.
   shutdown() {
     this._stopSend(true);
+    this.mac.accept = false;
+    clearTimeout(this.mirrorFitRetry);
+    try { require('./mirror-fit').mirrorFit.releaseSync(this); this.mirrorFitHeld = false; }
+    catch (error) { console.warn('[mirror-fit] exit restore failed:', error.message); }
     if (this.mode === 'extend') this.vdd.setOn(false);
+  }
+
+  async _releaseMirrorFit() {
+    clearTimeout(this.mirrorFitRetry);
+    this.mirrorFitReady = null;
+    this.mirrorFitDeadline = 0;
+    if (!this.mirrorFitHeld) return;
+    try { await require('./mirror-fit').mirrorFit.release(this); this.mirrorFitHeld = false; }
+    catch (error) { console.warn('[mirror-fit] restore failed:', error.message); }
   }
 
   view() {

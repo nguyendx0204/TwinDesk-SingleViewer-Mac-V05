@@ -21,11 +21,21 @@ Môi trường thực thi: Linux x64, Node.js 24.12.0, Electron từ lockfile c�
 
 ## Chưa được xác minh
 
-- Build ứng dụng/native helper và gói cài đặt trên macOS, Windows, Android; build native helper Linux (máy hiện tại không có trình biên dịch C).
+- Build ứng dụng/native helper và gói cài đặt trên macOS, Android; build native helper Linux (máy hiện tại không có trình biên dịch C). Build Windows của commit nâng cấp trước thay đổi mirror-fit đã thành công, xem phần cập nhật bên dưới.
 - Quyền ghi màn hình/Trợ năng/Input Monitoring, bắt chuột vật lý, nhiều màn hình, DPI, Wayland và điều khiển Android thật.
-- Bài Windows Electron `tools/four.cjs` không chạy được vì thiếu bản Windows đã đóng gói tại `windows/dist/win-unpacked`; không tính là kiểm thử đạt. Script đã bổ sung thông báo thiếu gói và thoát ngay để CI không treo ở hộp thoại Electron.
-- Các workflow CI chỉ mới được cập nhật; chưa push hay kích hoạt trên GitHub.
+- Bài Windows Electron `tools/four.cjs` không chạy được cục bộ trên Linux; đã chạy thành công trong CI Windows cho commit nâng cấp trước thay đổi mirror-fit.
 
 `npm ci --prefix linux` báo 18 cảnh báo lỗ hổng dependency (5 moderate, 11 high, 2 critical) với lockfile upstream. Chưa chạy `npm audit fix` hoặc đổi dependency ngoài phạm vi nâng cấp tính năng.
 
 Kết quả mô phỏng không phải bảo đảm ứng dụng đã chạy được trên thiết bị thật. Cần build artifact trên từng nền tảng và thử trước khi thay bản đang dùng.
+
+## Cập nhật mirror-fit (30/12/2026)
+
+- Chạy lại `shared/test/*.js` (trừ benchmark): **434/434 đạt**. Hai bài Electron Linux/Mac bốn cạnh, chạy trên Linux với nguồn WebRTC tổng hợp: đạt.
+- Kiểm tra cú pháp 1.581 file JS/CJS/MJS trước khi thêm bài tích hợp `pcscreen-mirror-fit.test.js`: đạt; bài tích hợp mới cũng chạy thành công.
+- Bản nâng cấp trước: commit `7afb0cc54d843e77e2cbf58bd7e9440011371cc5`; Windows CI run `52598529354` thành công, gồm `tools/four.cjs`. Artifact này **chưa có** mirror-fit.
+- Thêm kiểm thử mode X11, đổi kích thước nhiều lần/khôi phục mode gốc, tranh quyền sở hữu, driver từ chối, không đổi màn hình nếu tiến trình bảo vệ chưa xác nhận, DPI host, chờ xác nhận kích thước và bỏ offer cũ khi restart, bridge chuột Android.
+- `mirror-fit-guard.js`: chạy tiến trình bảo vệ với `xrandr` giả, ngắt IPC mô phỏng tiến trình cha chết; xác nhận khôi phục mode và giữ thay đổi thủ công. Không phải thử crash trên màn hình thật.
+- Trạng thái Android theo callback pointer capture thật; nhả chuột/phím khi mất focus và không gửi key-up Esc lẻ sang máy đích.
+- Chưa triển khai bố cục/chuyển liên tiếp nhiều máy qua cạnh trên Android. Không tính việc đóng viewer qua cạnh là hoàn tất yêu cầu này.
+- Chưa xác minh độ phân giải X11 thật, khôi phục sau crash/mất mạng thật, touch, bàn phím ngoài và pointer capture Android trên thiết bị.

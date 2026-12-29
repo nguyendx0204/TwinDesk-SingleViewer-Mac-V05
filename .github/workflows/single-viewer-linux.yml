@@ -26,6 +26,11 @@ jobs:
           npm ci --prefix linux
       - name: Build native helpers
         run: sh linux-helper/build.sh
+      - name: Test mirror resolution leases and crash restoration
+        run: |
+          node shared/test/mirror-fit.js
+          node shared/test/mirror-fit-guard.js
+          node shared/test/pcscreen-mirror-fit.test.js
       - name: Test Virtual Space with simulated WebRTC peers
         run: |
           export NODE_PATH="$PWD/linux/node_modules"
@@ -48,6 +53,8 @@ jobs:
           for dir in /tmp/td-deb/opt/TwinDesk squashfs-root; do
             cmp linux/mesh/virtual-space.js "$dir/resources/app/linux/mesh/virtual-space.js"
             cmp shared/virtual-space/coordinator.js "$dir/resources/app/shared/virtual-space/coordinator.js"
+            cmp linux/mirror-fit.js "$dir/resources/app/linux/mirror-fit.js"
+            cmp linux/mirror-fit-guard.js "$dir/resources/app/linux/mirror-fit-guard.js"
             test -x "$dir/resources/app/linux-helper/bin/macshare-linuxhelper-multi"
             file "$dir/twindesk" "$dir/resources/app/linux-helper/bin/macshare-linuxhelper-multi"
           done

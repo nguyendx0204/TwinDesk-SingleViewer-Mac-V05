@@ -14,6 +14,8 @@ jobs:
       - name: Install dependencies
         working-directory: windows
         run: npm ci
+      - name: Check host resolution policies and transport
+        run: node shared/test/mirror-fit.js
       - name: Build portable x64 preview
         working-directory: windows
         env:

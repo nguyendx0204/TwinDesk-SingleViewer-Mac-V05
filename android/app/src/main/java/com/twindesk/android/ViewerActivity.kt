@@ -68,6 +68,27 @@ class ViewerActivity : ComponentActivity() {
     private var attached = false
     private var viewport: Pair<Int, Int>? = null
     private val resize = Runnable { updateViewport() }
+    private var captured by mutableStateOf(false)
+    private var escapeUp = false
+
+    private fun captureMouse(on: Boolean) {
+        val view = host?.view ?: return
+        if (on) { view.requestFocus(); view.requestPointerCapture() }
+        else {
+            view.evaluateJavascript("window.tdCapturedMouseStop&&tdCapturedMouseStop()", null)
+            view.releasePointerCapture()
+            captured = false
+        }
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if ((captured || escapeUp) && event.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE) {
+            escapeUp = event.action != android.view.KeyEvent.ACTION_UP
+            if (event.action == android.view.KeyEvent.ACTION_DOWN) captureMouse(false)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +100,7 @@ class ViewerActivity : ComponentActivity() {
         }
         val core = Core.get(this)
         val h = WebHost(this, "viewer.html", core) { ev, data ->
+            if (ev == "hostEdge") { captureMouse(false); finish() }
             if (ev == "videoState" && data != null) host?.let {
                 core.screen.videoState(it, data.optInt("generation"), data.optInt("session"), data.optBoolean("playing"), data.optInt("w"), data.optInt("h"))
             }
@@ -92,6 +114,19 @@ class ViewerActivity : ComponentActivity() {
             if (ev == "playing" && data != null) core.screen.playing(data.optInt("w"), data.optInt("h"))
         }
         host = h
+        h.onPointerCaptureChange = { active ->
+            captured = active
+            if (!active) h.view.evaluateJavascript("window.tdCapturedMouseStop&&tdCapturedMouseStop()", null)
+        }
+        h.view.setOnCapturedPointerListener { _, event ->
+            val data = org.json.JSONObject()
+                .put("action", event.actionMasked).put("dx", event.x).put("dy", event.y)
+                .put("button", event.actionButton)
+                .put("scrollX", event.getAxisValue(android.view.MotionEvent.AXIS_HSCROLL))
+                .put("scrollY", event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL))
+            h.view.evaluateJavascript("window.tdCapturedMouse&&tdCapturedMouse($data)", null)
+            true
+        }
         h.view.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
             if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
                 h.view.removeCallbacks(resize)
@@ -99,7 +134,7 @@ class ViewerActivity : ComponentActivity() {
             }
         }
         val rail = MirrorRail(this).headless() // Auto-rotate and Screenshot, in the bar below
-        setContent { Theme { Viewer(core, h, started, rail) { finish() } } }
+        setContent { Theme { Viewer(core, h, started, rail, captured, { captureMouse(!captured) }) { finish() } } }
         Fold.stand(this, lower = false)
     }
 
@@ -116,9 +151,9 @@ class ViewerActivity : ComponentActivity() {
         val hpx = h.view.height
         if (w <= 0 || hpx <= 0) return
         val core = Core.get(this)
-        // The measured WebView follows folds, split windows and cutouts. Mac Extend can use
-        // portrait; other hosts keep the landscape policy their virtual monitors already expect.
-        val next = if (core.host?.os == "mac") w to hpx else maxOf(w, hpx) to minOf(w, hpx)
+        // Mac Extend and Linux host-fit follow the measured viewport, including portrait.
+        // Windows keeps the landscape policy its virtual monitor already expects.
+        val next = if (core.host?.os == "mac" || core.host?.os == "linux") w to hpx else maxOf(w, hpx) to minOf(w, hpx)
         if (viewport == next) return
         viewport = next
         if (attached) core.screen.resize(h, next.first, next.second)
@@ -126,6 +161,7 @@ class ViewerActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        captureMouse(false)
         super.onStop()
         started = false
         host?.view?.removeCallbacks(resize)
@@ -133,6 +169,11 @@ class ViewerActivity : ComponentActivity() {
         host?.let { Core.get(this).screen.detach(it) }
         attached = false
         viewport = null
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) captureMouse(false)
     }
 
     override fun onDestroy() {
@@ -144,7 +185,7 @@ class ViewerActivity : ComponentActivity() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @androidx.compose.runtime.Composable
-private fun Viewer(core: Core, host: WebHost, started: Boolean, rail: MirrorRail, close: () -> Unit) {
+private fun Viewer(core: Core, host: WebHost, started: Boolean, rail: MirrorRail, captured: Boolean, captureMouse: () -> Unit, close: () -> Unit) {
     val v by core.version.collectAsState()
     @Suppress("UNUSED_EXPRESSION") v
     var bar by remember { mutableStateOf(true) }
@@ -225,6 +266,10 @@ private fun Viewer(core: Core, host: WebHost, started: Boolean, rail: MirrorRail
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(name, color = Color.White, modifier = Modifier.padding(start = 8.dp))
+                    TextButton(onClick = captureMouse) { Text(if (captured) "Release mouse · Esc" else "Capture mouse · edges return", color = Color.White) }
+                    if (core.host?.os == "linux") TextButton(onClick = { s.fitHost(!s.fitHost) }) {
+                        Text(if (s.fitHost) "Host resolution: On" else "Host resolution: Off", color = Color.White)
+                    }
                     Text(
                         doctorTransport(core), color = Color.White, fontSize = 11.sp,
                         modifier = Modifier.padding(end = 4.dp).clip(RoundedCornerShape(6.dp))

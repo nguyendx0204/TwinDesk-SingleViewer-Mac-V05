@@ -995,6 +995,28 @@
     for (const code of keyHeld) send({ t: 'in.ku', code });
     keyHeld.clear();
   }
+  // Android's native pointer-capture API supplies relative motion while the viewer is foreground.
+  // Crossing any edge with no key/button held returns to the local Android app, not another app's desktop.
+  let capturedEdge = 0;
+  window.tdCapturedMouseStop = () => { capturedEdge = 0; cancelInput(); };
+  window.tdCapturedMouse = e => {
+    if (!inputAllowsCue || !shareAllowsCue || !pc || pc.connectionState !== 'connected') return;
+    if (!Number.isFinite(e.dx) || !Number.isFinite(e.dy)) return;
+    if (e.action === 2 || e.action === 7) {
+      const width = Math.max(1, video.videoWidth), height = Math.max(1, video.videoHeight);
+      const x = mouseLast.x + e.dx / width, y = mouseLast.y + e.dy / height;
+      const outside = x < 0 || x > 1 || y < 0 || y > 1;
+      capturedEdge = outside && !held.size && !keyHeld.size ? capturedEdge + Math.hypot(e.dx, e.dy) : 0;
+      if (capturedEdge >= 24) { cancelInput(); capturedEdge = 0; TD.event('hostEdge'); return; }
+      mouseLast = { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+      sendAt(mouseLast.x, mouseLast.y);
+    } else if (e.action === 11 || e.action === 12) {
+      const b = ({ 1: 0, 2: 1, 4: 2, 8: 3, 16: 4 })[e.button];
+      if (b === undefined) return;
+      if (e.action === 11) held.add(b); else held.delete(b);
+      send({ t: e.action === 11 ? 'in.md' : 'in.mu', ...mouseLast, b });
+    } else if (e.action === 8) send({ t: 'in.wh', dx: e.scrollX * 40, dy: -e.scrollY * 40 });
+  };
   window.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'pen' && penOn) return penDown(e);
     if (e.pointerType === 'touch') return fingerDown(e);
