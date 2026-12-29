@@ -232,7 +232,7 @@ class Screen(core: Core) : Feature(core) {
     private fun sendPolicy(w: Int, h: Int) {
         hostViewport = w to h
         val policy = msg("screen.policy", "accept" to true, "width" to w, "height" to h)
-        if (fitHost && core.host?.os == "linux") policy.put("mirrorFit", msg("width" to w, "height" to h))
+        if (fitHost && core.host?.os == "linux") policy.put("mirrorFit", JSONObject().put("width", w).put("height", h))
         core.send(policy)
     }
 
