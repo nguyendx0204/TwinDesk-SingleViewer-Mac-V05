@@ -1,4 +1,4 @@
-name: TwinDesk 3.6.5 Single Viewer V0.5 Linux
+name: TwinDesk 3.6.5 Single Viewer V0.6 Linux
 on: workflow_dispatch
 permissions:
   contents: read
@@ -52,7 +52,7 @@ jobs:
           mkdir packages
           version=$(node -p 'require("./linux/package.json").version')
           for ext in deb AppImage; do
-            cp linux/dist/TwinDesk-*.$ext "packages/TwinDesk-SingleViewer-V0.5-$version-Linux-${{ matrix.arch }}.$ext"
+            cp linux/dist/TwinDesk-*.$ext "packages/TwinDesk-SingleViewer-V0.6-$version-Linux-${{ matrix.arch }}.$ext"
           done
           dpkg-deb -x packages/*.deb /tmp/td-deb
           dpkg-deb -f packages/*.deb Depends | grep -w x11-xserver-utils
@@ -73,6 +73,6 @@ jobs:
           sha256sum *.deb *.AppImage | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: TwinDesk-3.6.5-V0.5-Linux-${{ matrix.arch }}
+          name: TwinDesk-3.6.5-V0.6-Linux-${{ matrix.arch }}
           path: packages/
           if-no-files-found: error

@@ -1,4 +1,6 @@
-# TwinDesk 3.6.5 + Single Viewer V0.5
+# TwinDesk 3.6.5 + Single Viewer V0.6 (Linux)
+
+Bản Linux V0.6 bổ sung đồng bộ nền/taskbar LXQt khi desktop đổi theo kích thước host. Phiên bản nền vẫn là 3.6.5; các gói Windows/macOS/Android đã phát hành trước đó vẫn mang tên V0.5.
 
 ## Nền nâng cấp
 
