@@ -17,6 +17,7 @@ Bản Linux V0.6 bổ sung đồng bộ nền/taskbar LXQt khi desktop đổi th
 - Một hình ảnh từ xa hiển thị toàn màn hình; quyền nhập liệu chỉ chuyển sau khi có khung hình đã giải mã.
 - Tải trước máy lân cận, giữ luồng quay lại trong thời gian ngắn; tối đa hai luồng mở cùng lúc.
 - Esc trả về host và tắt bắt cạnh. Có timeout, giải phóng phím/nút chuột và dừng khi viewer/helper hoặc kết nối lỗi.
+- Trên Windows, Linux và macOS, Single Viewer bỏ qua thao tác lắc chuột ngay cả khi bạn bật tùy chọn này cho KVM thông thường.
 - Giữ giới hạn giao thức 64 thiết bị và các thay đổi hỗ trợ màn hình/nhiều màn hình trong native helper.
 - Máy đích Android dùng scrcpy qua USB/wireless debugging. iPhone/iPad không phải máy đích của Single Viewer, dù chức năng iOS của bản gốc vẫn còn.
 

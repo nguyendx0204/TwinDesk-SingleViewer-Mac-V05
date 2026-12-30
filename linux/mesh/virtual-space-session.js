@@ -126,7 +126,8 @@ class VirtualSession {
   }
   event(name, msg) {
     if (!this.enabled) return;
-    if (['emergency', 'captureEnded', 'adminWindow', 'shake', 'hotkey'].includes(name)) { this.stop(name); return; }
+    // Fast circles can trigger the normal KVM shake gesture. Keep the viewer captured.
+    if (['emergency', 'captureEnded', 'adminWindow', 'hotkey'].includes(name)) { this.stop(name); return; }
     if (name === 'edge') {
       if (!this.active && !this.pending) {
         this.entryPoint = Number.isFinite(msg.screenX) && Number.isFinite(msg.screenY) ? { x: msg.screenX, y: msg.screenY } : undefined;
