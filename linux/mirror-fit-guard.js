@@ -56,7 +56,7 @@ if (require.main === module && process.argv.includes('--worker')) {
           const text = execFileSync('xrandr', ['--query'], { encoding: 'utf8', timeout: 5000 });
           const current = outputs(text).find(output => output.name === lease.name);
           if (!current || !lease.sizes.some(size => size.width === current.width && size.height === current.height)) continue;
-          execFileSync('xrandr', ['--output', lease.name, '--mode', lease.mode,
+          execFileSync('xrandr', lease.restore || ['--output', lease.name, '--mode', lease.mode,
             ...(lease.rate ? ['--rate', lease.rate] : [])], { timeout: 5000 });
         } catch (_) { /* Display server may already be gone during logout. */ }
       }

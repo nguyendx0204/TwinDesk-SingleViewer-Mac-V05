@@ -51,3 +51,16 @@ Kết quả mô phỏng không phải bảo đảm ứng dụng đã chạy đư
 Windows đã qua kiểm thử policy/transport và Electron bốn cạnh trong CI. Linux đã build native helper, qua kiểm thử mirror-fit/tiến trình khôi phục và Electron, kiểm tra nội dung gói `.deb`/AppImage trên cả hai kiến trúc. Android đã build cả hai flavor, xác minh chữ ký APK và tạo checksum. Lần build Android đầu `52616651117` lỗi kiểu tham số JSON; commit `f74e7802` chỉ sửa lỗi Android này, không đổi mã Windows/Linux. Chưa build macOS ở đợt mirror-fit này.
 
 Các artifact là bản thử nghiệm, không phải kiểm thử thiết bị thật. Windows portable chưa ký chứng chỉ phát hành; khóa ký Android theo cấu hình CI, không bảo đảm cài đè APK cũ.
+
+## Sửa yêu cầu desktop theo host khi panel không có mode tương ứng
+
+Kích thước được lấy từ host cho từng phiên, không cố định 2880 × 1800. Bài kiểm tra capture cục bộ nhận `--width=<pixel host> --height=<pixel host>` cùng `--apply-display-change`; các số đã ghi bên dưới là kết quả lần chạy trước, không phải hằng số của tính năng.
+
+Các artifact Linux trong bảng trên vẫn là bản trước sửa framebuffer, **chưa đáp ứng trường hợp Lubuntu 1080p → host 2880 × 1800**.
+
+- Giữ desktop/app hiện tại, mở rộng kích thước render X11 theo host rồi resample riêng scanout về timing panel cũ bằng `xrandr --scale-from`. Không dùng desktop Extend trống, không tạo modeline và không upscale một ảnh capture 1080p để giả 2880 × 1800.
+- Thêm kiểm thử fixture DP-3 chỉ công bố 1920 × 1080: yêu cầu 2880 × 1800, đổi tiếp 2560 × 1600, khôi phục framebuffer/transform/mode gốc; từ chối nhiều màn hình, transform có sẵn, vượt giới hạn framebuffer và driver lỗi. Tiến trình bảo vệ sau crash khôi phục cả framebuffer/transform, không chỉ mode.
+- `tools/linux-host-fit-capture.cjs --apply-display-change` đã chạy với Electron trên phiên X11 thật: desktop ban đầu **1920 × 1080**, desktop và Chromium capture sau đổi **2880 × 1800**, sau đó xác nhận trở về **1920 × 1080** và transform identity. Không lưu ảnh hoặc nội dung màn hình. Bài này thay đổi màn hình tạm thời, chỉ chạy khi chủ động cho phép và không có phiên remote khác.
+- Sender kiểm tra kích thước track capture thật trước offer, không cho Android detail tự giảm kích thước trong phiên host-fit, giữ độ phân giải khi WebRTC thích nghi. Nếu backend không expose desktop mới, báo lỗi thay vì crop/stretch âm thầm.
+- Chưa thử phiên Single Viewer qua mạng từ Windows 2880 × 1800 và bàn phím/chuột vật lý sau thay đổi này. Không suy rộng kết quả capture cục bộ thành kiểm chứng end-to-end Windows.
+- Chạy lại toàn bộ kiểm thử shared: **435/435 đạt**; Electron Linux bốn cạnh với nguồn WebRTC tổng hợp: đạt.

@@ -18,11 +18,12 @@ if (process.argv.includes('--query')) {
 } else {
   state.mode = process.argv[process.argv.indexOf('--mode') + 1];
   state.restored = true;
+  state.args = process.argv.slice(2);
   fs.writeFileSync(file, JSON.stringify(state));
 }
 `, { mode: 0o700 });
   try {
-    for (const [mode, restored] of [['1280x720', true], ['1600x900', false]]) {
+    for (const [mode, restored] of [['1280x720', true], ['1600x900', false], ['2880x1800', true]]) {
       fs.writeFileSync(state, JSON.stringify({ mode, restored: false }));
       const child = fork(require.resolve('../../linux/mirror-fit-guard'), ['--worker'], {
         env: { ...process.env, PATH: root + path.delimiter + process.env.PATH, TD_GUARD_TEST_STATE: state, ELECTRON_RUN_AS_NODE: '1' },
@@ -33,11 +34,14 @@ if (process.argv.includes('--query')) {
         child.on('error', reject);
         child.on('message', id => { assert.equal(id, 1); child.disconnect(); });
         child.on('exit', code => { clearTimeout(timer); code === 0 ? resolve() : reject(Error(`Guard exited ${code}`)); });
-        child.send({ id: 1, leases: [{ name: 'HDMI-1', mode: '1920x1080', rate: '60', sizes: [{ width: 1280, height: 720 }] }] });
+        child.send({ id: 1, leases: [{ name: 'HDMI-1', mode: '1920x1080', rate: '60',
+          ...(mode === '2880x1800' ? { restore: ['--output', 'HDMI-1', '--mode', '1920x1080', '--transform', 'none', '--panning', '0x0', '--fb', '1920x1080'] } : {}),
+          sizes: [{ width: 1280, height: 720 }, { width: 2880, height: 1800 }] }] });
       });
       const actual = JSON.parse(fs.readFileSync(state, 'utf8'));
       assert.equal(actual.restored, restored);
       assert.equal(actual.mode, restored ? '1920x1080' : mode);
+      if (mode === '2880x1800') assert.ok(actual.args.includes('--fb'), 'crash restores framebuffer AND transform, not only the panel mode');
     }
     console.log('mirror-fit-guard: parent disconnect restores X11 mode; local manual changes are preserved');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }

@@ -328,7 +328,7 @@ class PcScreen {
     let src = pickKey ? picked.get(pickKey) : null;
     const reused = !!src;
     if (!src) src = await this._pick(d);
-    if (!src) return;
+    if (!src) { await this._releaseMirrorFit(); return; }
     if (pickKey && this.mode === 'off') return; // stopped while the picker was open
     if (pickKey && !reused) picked.set(pickKey, { id: src.id, name: src.name });
     this.pickKey = pickKey;
@@ -337,7 +337,9 @@ class PcScreen {
     if (!this.mode || this.mode === 'off' || !this.mac.accept) { if (audio) loopback.release(); return; }
     this._stopSend(true);
     const mbps = this.cfg.mbps; // Share screen › Quality, for phones too
-    const session = this.sender.start({ sourceId: src.id, width, height, detailSource: !WAYLAND ? { width: rect.width, height: rect.height } : null, mbps, fps, steady, audio: false, audioLabel: audio, offer: { kind: 'screen', width, height } }); // its size: a viewer shapes its window to it (#255)
+    const session = this.sender.start({ sourceId: src.id, width, height, exactSize: !!this.mac.mirrorFit,
+      detailSource: !WAYLAND && !this.mac.mirrorFit ? { width: rect.width, height: rect.height } : null,
+      mbps, fps, steady, audio: false, audioLabel: audio, offer: { kind: 'screen', width, height } });
     this.live = false;
     this.sending = { session, displayId: d.id, rect, key, loop: !!audio, pickKey, reused };
     this.stats = null;

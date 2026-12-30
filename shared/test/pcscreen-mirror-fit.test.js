@@ -39,6 +39,8 @@ mirrorFit.releaseSync = () => { held = false; releaseCount++; };
   assert.equal(held, true);
   assert.equal(sender.started.at(-1).width, 1280);
   assert.equal(sender.started.at(-1).height, 720);
+  assert.equal(sender.started.at(-1).exactSize, true);
+  assert.equal(sender.started.at(-1).detailSource, null);
   assert.ok(messages.some(message => message.mirrorFit?.width === 1280));
   pc.mac.accept = false;
   await pc.apply();

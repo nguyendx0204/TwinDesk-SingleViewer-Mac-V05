@@ -31,12 +31,15 @@ Flick của 3.6.5 được tạm gỡ khỏi các cạnh khi Single Viewer nắm
 ## Mirror theo kích thước host — thử nghiệm
 
 - Windows/macOS Single Viewer gửi kích thước pixel thật của màn hình host sang máy đích Linux. Máy đích phải chạy **X11**, cho phép chia sẻ/chuyển màn hình và điều khiển từ xa.
-- Đổi tạm độ phân giải **màn hình vật lý đang mirror**, giữ desktop và ứng dụng hiện tại; không tạo desktop Extend trống, không crop hay kéo giãn. Cửa sổ ứng dụng có thể bị hệ điều hành sắp xếp lại.
-- Chỉ chọn mode đã có trong `xrandr --query`. Không tự tạo modeline; nếu màn hình không hỗ trợ đúng kích thước host thì báo lỗi và không mở Single Viewer. Host và Lubuntu đều cần bản cập nhật này.
+- Khi mở phiên xem/điều khiển, đổi tạm kích thước **desktop X11 đang dùng** theo độ phân giải host thực tế của từng phiên, giữ ứng dụng hiện tại; không tạo desktop Extend trống, không crop hay kéo giãn hình gửi sang host. **Không cố định 2880 × 1800**: các kích thước bên dưới chỉ là ví dụ kiểm thử, vẫn phụ thuộc giới hạn driver/capture. Cửa sổ ứng dụng có thể bị hệ điều hành sắp xếp lại.
+- Nếu có mode vật lý đúng kích thước thì dùng mode đó. Nếu không có (ví dụ panel Lubuntu 1920 × 1080, host 2880 × 1800), dùng framebuffer X11 **2880 × 1800** và `--scale-from` để đưa cùng desktop đó lên panel 1080p. Không tạo modeline/timing vượt khả năng màn hình. Hình trên panel Lubuntu có thể nhỏ/méo vì khác tỷ lệ, nhưng desktop/capture gửi host có kích thước và tỷ lệ host.
+- Nhánh framebuffer hiện yêu cầu **một màn hình đang hoạt động, không xoay, tại 0,0**, chưa có scaling/panning tùy chỉnh; kích thước host phải nằm trong giới hạn framebuffer của driver. Nếu driver từ chối hoặc Chromium không chụp đúng kích thước thì báo lỗi và khôi phục. Bản Linux cũ chỉ chọn mode vật lý; cần cài gói Linux sau sửa framebuffer này. Windows host dùng bản mirror-fit đã build trước đó, không cần hạ độ phân giải.
 - Khi đóng viewer, mất kết nối hoặc thoát ứng dụng, khôi phục mode cũ. Một tiến trình bảo vệ riêng cố gắng khôi phục khoảng 6 giây sau khi tiến trình chính chết, nếu X11 còn hoạt động. Không bảo đảm khôi phục khi cả phiên đồ họa/hệ điều hành bị lỗi; không ghi đè một kích thước khác do người dùng đổi thủ công.
 - Android: mở viewer có sẵn, chọn **Host resolution: On** để yêu cầu kích thước vùng xem trên Lubuntu. Hỗ trợ cảm ứng và chuột/phím ngoài; **Capture mouse · edges return** giữ chuột khi viewer có focus. Esc nhả chuột; đi quá một trong bốn cạnh khi không giữ phím/nút chuột sẽ đóng viewer và trở về ứng dụng Android.
-- **Android chưa có bố cục/xâu chuỗi nhiều máy qua bốn cạnh như desktop.** Không bắt chuột toàn hệ thống hay tự bật viewer từ ứng dụng khác. Độ phân giải dọc/lẻ của điện thoại thường không có trên màn hình Lubuntu; khi đó cần tắt tùy chọn hoặc chọn cấu hình hiển thị tương thích, không tự cắt/kéo hình.
-- Chưa xác minh trên Lubuntu/Android vật lý. Lựa chọn Host resolution của Android là tùy chọn thử nghiệm, không phải cam kết phủ toàn bộ panel có notch/cutout.
+- **Android chưa có bố cục/xâu chuỗi nhiều máy qua bốn cạnh như desktop.** Không bắt chuột toàn hệ thống hay tự bật viewer từ ứng dụng khác. Lựa chọn Host resolution vẫn phụ thuộc khả năng driver/capture, không tự cắt/kéo hình.
+- Đã thử đổi desktop X11 thật từ 1920 × 1080 sang 2880 × 1800, Chromium capture đúng 2880 × 1800, rồi khôi phục framebuffer/transform/mode cũ bằng bài kiểm tra cục bộ. Chưa kiểm tra toàn bộ phiên điều khiển qua mạng từ Windows hoặc Android vật lý. Host resolution Android vẫn là tùy chọn thử nghiệm, không cam kết phủ toàn bộ panel có notch/cutout.
+
+Ví dụ với Windows 2880 × 1800: mở Single Viewer vào Lubuntu để tự áp dụng; đóng viewer hoặc ngắt kết nối để khôi phục. Trong lúc xem, `xrandr --query` phải báo **Screen 0 … current 2880 x 1800**. Mode bên dưới DP-3 vẫn có thể là `1920x1080*`: đó là timing của panel, không phải kích thước desktop đang render. Sau khi ngắt, **Screen 0 … current 1920 x 1080** trở lại.
 
 ## Build
 
@@ -66,6 +69,7 @@ node shared/test/virtual-transport.test.js
 node shared/test/virtual-scale.test.js
 node shared/test/mirror-fit.js
 node shared/test/mirror-fit-guard.js
+node shared/test/mirror-fit-framebuffer.js
 node shared/test/pcscreen-mirror-fit.test.js
 ```
 

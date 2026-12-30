@@ -21,7 +21,7 @@ DP-1 disconnected (normal left inverted right x axis y axis)
     current = args[args.indexOf('--mode') + 1]; return '';
   });
   const rect = { x: 0, y: 0, width: 1920, height: 1080 }, a = {}, b = {};
-  await assert.rejects(manager.acquire(a, rect, { width: 2560, height: 1440 }), /does not support/);
+  await assert.rejects(manager.acquire(a, rect, { width: 300, height: 1440 }), /Invalid host resolution/);
   assert.equal(commands.filter(c => c[0] === '--output').length, 0);
   await manager.acquire(a, rect, { width: 1280, height: 720 });
   assert.equal(current, '1280x720');

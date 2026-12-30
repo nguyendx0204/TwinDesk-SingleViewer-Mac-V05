@@ -29,6 +29,7 @@ jobs:
       - name: Test mirror resolution leases and crash restoration
         run: |
           node shared/test/mirror-fit.js
+          node shared/test/mirror-fit-framebuffer.js
           node shared/test/mirror-fit-guard.js
           node shared/test/pcscreen-mirror-fit.test.js
       - name: Test Virtual Space with simulated WebRTC peers
@@ -49,6 +50,7 @@ jobs:
             cp linux/dist/TwinDesk-*.$ext "packages/TwinDesk-SingleViewer-V0.5-$version-Linux-${{ matrix.arch }}.$ext"
           done
           dpkg-deb -x packages/*.deb /tmp/td-deb
+          dpkg-deb -f packages/*.deb Depends | grep -w x11-xserver-utils
           packages/*.AppImage --appimage-extract >/dev/null
           for dir in /tmp/td-deb/opt/TwinDesk squashfs-root; do
             cmp linux/mesh/virtual-space.js "$dir/resources/app/linux/mesh/virtual-space.js"

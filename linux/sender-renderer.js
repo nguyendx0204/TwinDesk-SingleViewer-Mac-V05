@@ -95,6 +95,11 @@ async function start(m) {
     }
     if (!alive(me)) return stream.getTracks().forEach((t) => t.stop());
     const captured = stream.getVideoTracks()[0];
+    if (m.exactSize) {
+      const actual = captured.getSettings();
+      if (actual.width !== m.width || actual.height !== m.height)
+        throw Error(`Host-sized desktop capture expected ${m.width} × ${m.height}, received ${actual.width} × ${actual.height}. The X11 capture backend did not expose the resized desktop.`);
+    }
     captured.onended = () => alive(me) && report(me, 'ended', 'The captured ' + (m.offer.kind === 'window' ? 'window' : 'monitor') + ' went away');
     me.inset = m.inset || null;
     const track = m.offer.kind === 'window' && !m.kdeWindow ? cropped(captured, me) : captured;
@@ -128,7 +133,7 @@ async function start(m) {
       maxBitrate: m.mbps * 1e6, maxFramerate: fps, scaleResolutionDownBy: 1,
       priority: 'high', networkPriority: 'high', // DSCP: Wi-Fi puts it in the video queue
     });
-    p.degradationPreference = 'maintain-framerate';
+    p.degradationPreference = m.exactSize ? 'maintain-resolution' : 'maintain-framerate';
     await tr.sender.setParameters(p);
     if (!alive(me)) return;
     const kind = m.offer.kind === 'screen' && audio ? 'screen+audio' : m.offer.kind;
