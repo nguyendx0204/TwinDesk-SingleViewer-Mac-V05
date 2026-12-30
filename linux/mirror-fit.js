@@ -55,13 +55,16 @@ function restoreArgs(lease) {
       '--fb', `${lease.framebuffer.width}x${lease.framebuffer.height}`] : [])];
 }
 class MirrorFit {
-  constructor(command = run, guard = command === run ? new (require('./mirror-fit-guard').RestoreGuard)() : null) {
+  constructor(command = run, guard = command === run ? new (require('./mirror-fit-guard').RestoreGuard)() : null,
+    desktop = command === run ? require('./desktop-sync') : { refresh: async () => {}, refreshSync: () => {} }) {
     this.run = command; this.guard = guard; this.leases = new Map(); this.queue = Promise.resolve();
+    this.desktop = desktop;
     this.closed = new WeakSet();
   }
   guardState() {
     return this.guard?.update([...this.leases.values()].filter(lease => lease.changed).map(lease =>
       ({ name: lease.name, mode: lease.mode, rate: lease.rate, restore: restoreArgs(lease),
+        ...(lease.scaled ? { desktopRestore: { width: lease.framebuffer.width, height: lease.framebuffer.height } } : {}),
         sizes: [{ width: lease.width, height: lease.height }, ...(lease.previous ? [lease.previous] : [])] })));
   }
   serial(fn) { const next = this.queue.then(fn); this.queue = next.catch(() => {}); return next; }
@@ -116,10 +119,11 @@ class MirrorFit {
         }
         const actual = outputs(await this.run(['--query'])).find(d => d.name === output.name);
         if (actual?.width !== wanted.width || actual?.height !== wanted.height) throw Error('The X11 driver refused the host resolution');
+        if (scaled && saved.changed) await this.desktop.refresh(wanted);
       } catch (error) {
         let restored = !attempted;
         if (attempted) {
-          try { await this.run(this.restoreArgs(saved)); restored = true; } catch (_) { /* Keep the lease for a later restore attempt. */ }
+          try { await this.restore(saved); restored = true; } catch (_) { /* Keep the lease for a later restore attempt. */ }
         }
         if (restored) { this.leases.delete(output.name); await this.guardState(); }
         throw error;
@@ -127,13 +131,23 @@ class MirrorFit {
     });
   }
   restoreArgs(lease) { return restoreArgs(lease); }
+  async restore(lease) {
+    await this.run(this.restoreArgs(lease));
+    if (lease.scaled) {
+      lease.desktopPending = true;
+      await this.desktop.refresh(lease.framebuffer);
+      lease.desktopPending = false;
+    }
+  }
   release(owner) {
     return this.serial(async () => {
       for (const [name, lease] of this.leases) if (lease.owner === owner) {
         if (lease.changed) {
           const current = outputs(await this.run(['--query'])).find(d => d.name === name);
           // A local manual change wins over our saved state.
-          if (current?.width === lease.width && current?.height === lease.height) await this.run(this.restoreArgs(lease));
+          if (current?.width === lease.width && current?.height === lease.height) await this.restore(lease);
+          else if (lease.desktopPending && current?.width === lease.framebuffer.width && current?.height === lease.framebuffer.height)
+            await this.desktop.refresh(lease.framebuffer);
         }
         this.leases.delete(name);
       }
@@ -147,8 +161,11 @@ class MirrorFit {
       if (lease.changed) {
         const text = execFileSync('xrandr', ['--query'], { encoding: 'utf8', timeout: 3000 });
         const current = outputs(text).find(d => d.name === name);
-        if (current?.width === lease.width && current?.height === lease.height)
+        if (current?.width === lease.width && current?.height === lease.height) {
           execFileSync('xrandr', this.restoreArgs(lease), { timeout: 3000 });
+          if (lease.scaled) this.desktop.refreshSync(lease.framebuffer);
+        } else if (lease.desktopPending && current?.width === lease.framebuffer.width && current?.height === lease.framebuffer.height)
+          this.desktop.refreshSync(lease.framebuffer);
       }
       this.leases.delete(name);
     }

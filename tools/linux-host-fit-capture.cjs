@@ -6,6 +6,21 @@ const assert = require('assert/strict');
 const { mirrorFit, size } = require('../linux/mirror-fit');
 const argument = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1];
 const wanted = size({ width: Number(argument('width')), height: Number(argument('height')) });
+const { execFileSync } = require('child_process');
+const verifyLxqt = process.argv.includes('--verify-lxqt');
+function shellWindows() {
+  return execFileSync('xwininfo', ['-root', '-tree'], { encoding: 'utf8' }).split('\n')
+    .filter(line => /\("(?:pcmanfm-qt|lxqt-panel)"/.test(line));
+}
+function checkDesktop(wanted, before) {
+  if (!verifyLxqt) return;
+  const current = shellWindows();
+  assert.ok(current.some(line => /"pcmanfm-desktop\d+"/.test(line) && line.includes(` ${wanted.width}x${wanted.height}+`)), 'LXQt desktop must adopt the host geometry without restarting');
+  for (const line of before) {
+    const id = line.trim().split(' ')[0];
+    assert.ok(current.some(now => now.trim().startsWith(id + ' ')), `LXQt/file-manager window ${id} must survive`);
+  }
+}
 const owner = {};
 let win;
 app.on('window-all-closed', () => {}); // Restoration must finish before Electron exits.
@@ -22,8 +37,10 @@ if (!process.argv.includes('--apply-display-change') || !wanted) {
     const rect = d => ({ x: Math.round(d.bounds.x * d.scaleFactor), y: Math.round(d.bounds.y * d.scaleFactor),
       width: Math.round(d.bounds.width * d.scaleFactor), height: Math.round(d.bounds.height * d.scaleFactor) });
     const before = rect(display);
+    const beforeShell = verifyLxqt ? shellWindows() : [];
     try {
       await mirrorFit.acquire(owner, before, wanted);
+      checkDesktop(wanted, beforeShell);
       const started = Date.now();
       while (true) {
         const current = screen.getAllDisplays().find(d => d.id === display.id);
@@ -50,7 +67,6 @@ if (!process.argv.includes('--apply-display-change') || !wanted) {
       await mirrorFit.release(owner);
     }
     const { outputs, framebuffer, untransformed } = require('../linux/mirror-fit');
-    const { execFileSync } = require('child_process');
     const query = execFileSync('xrandr', ['--query'], { encoding: 'utf8' });
     const current = outputs(query).find(output => output.x === before.x && output.y === before.y);
     assert.equal(current.width, before.width);
@@ -58,6 +74,7 @@ if (!process.argv.includes('--apply-display-change') || !wanted) {
     assert.equal(framebuffer(query).width, before.width);
     assert.equal(framebuffer(query).height, before.height);
     assert.ok(untransformed(execFileSync('xrandr', ['--verbose'], { encoding: 'utf8' }), current.name));
+    checkDesktop(before, beforeShell);
     clearTimeout(deadline);
     console.log('linux-host-fit-capture: restored original desktop');
     app.exit(0);

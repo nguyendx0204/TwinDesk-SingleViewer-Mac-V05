@@ -98,6 +98,7 @@ async function main() {
   copy(path.join(ROOT, 'linux-helper', 'bin', 'twindesk-vcam'), path.join(STAGE, 'linux-helper', 'bin', 'twindesk-vcam'));
   // Remote › Real gamepad's writer (gamepad.js).
   copy(path.join(ROOT, 'linux-helper', 'bin', 'twindesk-pad'), path.join(STAGE, 'linux-helper', 'bin', 'twindesk-pad'));
+  copy(path.join(ROOT, 'linux-helper', 'bin', 'twindesk-desktop-sync'), path.join(STAGE, 'linux-helper', 'bin', 'twindesk-desktop-sync'));
   // Flick's animation on Wayland (flick-layer.js), where GTK's headers were there to build it.
   const flick = path.join(ROOT, 'linux-helper', 'bin', 'twindesk-flick');
   if (fs.existsSync(flick)) copy(flick, path.join(STAGE, 'linux-helper', 'bin', 'twindesk-flick'));
@@ -173,7 +174,7 @@ async function main() {
         // has its own path): also recommended, not needed. Compositor-specific portals and the SMB
         // server are suggested so apt doesn't pull a daemon or wrong portal onto every desktop.
         depends: ['libgtk-3-0 | libgtk-3-0t64', 'libnotify4', 'libnss3', 'libxss1', 'libxtst6', 'xdg-utils',
-          'libatspi2.0-0 | libatspi2.0-0t64', 'libuuid1', 'libsecret-1-0', 'libxi6', 'libxrandr2', 'libxfixes3',
+          'libatspi2.0-0 | libatspi2.0-0t64', 'libuuid1', 'libsecret-1-0', 'libxi6', 'libxrandr2', 'libxfixes3', 'libxcb1',
           'openssl', 'dbus', 'pulseaudio-utils | pipewire-pulse', 'policykit-1 | pkexec', 'libglib2.0-0 | libglib2.0-0t64', 'x11-xserver-utils'],
         recommends: ['bluez', 'network-manager', 'wl-clipboard', ...(FULL_KVM ? ['python3-gi', 'gstreamer1.0-pipewire', 'gstreamer1.0-plugins-base'] : []), ...(ARCH === 'x64' ? [] : ['adb'])],
         priority: 'optional',

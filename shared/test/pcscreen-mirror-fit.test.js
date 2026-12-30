@@ -55,6 +55,16 @@ mirrorFit.releaseSync = () => { held = false; releaseCount++; };
   assert.equal(held, false, 'disconnect restores monitor mode');
 
   link.status.state = 'connected';
+  pc.mac = { accept: true, mirrorFit: { width: 2560, height: 1600 } };
+  await pc.apply();
+  sender.emit('state', pc.sending.session, { status: 'failed', error: 'Capturing: wrong desktop dimensions' });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(held, false, 'capture failure immediately restores desktop and shell');
+  assert.equal(pc.mac.accept, false, 'do not reacquire during restore display events');
+  assert.equal(pc.retryTimer || null, null);
+  assert.match(messages.at(-1).mirrorFitError, /wrong desktop dimensions/);
+
+  link.status.state = 'connected';
   pc.mac = { accept: true, mirrorFitInvalid: true };
   const starts = sender.started.length;
   await pc.apply();

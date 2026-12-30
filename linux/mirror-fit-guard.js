@@ -55,9 +55,14 @@ if (require.main === module && process.argv.includes('--worker')) {
         try {
           const text = execFileSync('xrandr', ['--query'], { encoding: 'utf8', timeout: 5000 });
           const current = outputs(text).find(output => output.name === lease.name);
+          if (lease.desktopRestore && current?.width === lease.desktopRestore.width && current?.height === lease.desktopRestore.height) {
+            require('./desktop-sync').refreshSync(lease.desktopRestore);
+            continue;
+          }
           if (!current || !lease.sizes.some(size => size.width === current.width && size.height === current.height)) continue;
           execFileSync('xrandr', lease.restore || ['--output', lease.name, '--mode', lease.mode,
             ...(lease.rate ? ['--rate', lease.rate] : [])], { timeout: 5000 });
+          if (lease.desktopRestore) require('./desktop-sync').refreshSync(lease.desktopRestore);
         } catch (_) { /* Display server may already be gone during logout. */ }
       }
       process.exit(0);

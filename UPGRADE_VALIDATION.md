@@ -54,6 +54,14 @@ Các artifact là bản thử nghiệm, không phải kiểm thử thiết bị 
 
 ## Sửa yêu cầu desktop theo host khi panel không có mode tương ứng
 
+### Đồng bộ LXQt sau khi đổi framebuffer
+
+- Thử phiên thực phát hiện kiểm tra kích thước capture chưa đủ: LXQt/Qt 5 giữ hình nền/taskbar theo kích thước mode panel cũ, dù framebuffer đã đổi. Artifact run `52736914431` vẫn có lỗi này.
+- Thêm helper `twindesk-desktop-sync`: đọc CRTC logic hiện tại từ X server, xác nhận khớp framebuffer/yêu cầu, rồi gửi RandR CRTC notification trực tiếp đến cửa sổ desktop/taskbar LXQt. Không restart tiến trình, không đổi cấu hình wallpaper và không đóng cửa sổ thư mục. Chỉ dùng cho nhánh framebuffer một màn hình; không đổi giới hạn Wayland/nhiều màn hình đã nêu.
+- Gọi đồng bộ trước khi bắt đầu capture, sau khi khôi phục bình thường/lỗi, khi thoát đồng bộ và qua tiến trình bảo vệ sau crash. Nếu đồng bộ thất bại lúc bắt đầu, khôi phục cấu hình gốc và báo lỗi.
+- Kiểm tra thật trên X11 với `--verify-lxqt`: **1920 × 1080 → 2560 × 1600 → khôi phục**, rồi **1920 × 1080 → 2880 × 1800 → khôi phục**. Cả hai lần Chromium capture đúng kích thước yêu cầu; cửa sổ desktop cập nhật đúng và giữ nguyên window ID của desktop/taskbar/cửa sổ thư mục. Không dùng thủ thuật chỉ resize cửa sổ desktop mà bỏ qua cache QScreen.
+- Có test C trên Xvfb cho payload RandR, chỉ gửi tới shell, không tác động cửa sổ thư mục và từ chối kích thước không khớp server; test JS cho vòng đời cập nhật/khôi phục/thử lại khi lỗi. Chưa kiểm chứng lại toàn bộ phiên Windows → Lubuntu sau bản sửa LXQt này.
+
 Kích thước được lấy từ host cho từng phiên, không cố định 2880 × 1800. Bài kiểm tra capture cục bộ nhận `--width=<pixel host> --height=<pixel host>` cùng `--apply-display-change`; các số đã ghi bên dưới là kết quả lần chạy trước, không phải hằng số của tính năng.
 
 Các artifact Linux trong bảng trên vẫn là bản trước sửa framebuffer, **chưa đáp ứng trường hợp Lubuntu 1080p → host 2880 × 1800**.

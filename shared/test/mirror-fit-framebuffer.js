@@ -9,7 +9,7 @@ const verbose = `DP-3 connected 1920x1080+0+0 (0x48) normal (normal left inverte
                filter:
 DP-4 disconnected (normal left inverted right x axis y axis)
 `;
-function fixture({ maximum = '16384 x 16384', multiple = false, transform = verbose, refuse = false } = {}) {
+function fixture({ maximum = '16384 x 16384', multiple = false, transform = verbose, refuse = false, desktop } = {}) {
   let width = 1920, height = 1080;
   const commands = [], armed = [];
   const query = () => `Screen 0: minimum 320 x 200, current ${width} x ${height}, maximum ${maximum}
@@ -27,7 +27,7 @@ ${multiple ? 'DP-4 connected 1920x1080+1920+0 (normal left inverted right x axis
     const fb = args.indexOf('--fb');
     if (fb >= 0) [width, height] = args[fb + 1].split('x').map(Number);
     return '';
-  }, { update: async leases => { armed.push(leases); } });
+  }, { update: async leases => { armed.push(leases); } }, desktop);
   return { manager, commands, armed, query };
 }
 (async () => {
@@ -50,6 +50,34 @@ ${multiple ? 'DP-4 connected 1920x1080+1920+0 (normal left inverted right x axis
   assert.equal(restore[restore.indexOf('--transform') + 1], 'none');
   assert.equal(restore[restore.indexOf('--fb') + 1], '1920x1080');
   assert.equal(f.manager.leases.size, 0);
+  const refreshed = [];
+  const lxqt = fixture({ desktop: { refresh: async value => { refreshed.push({ width: value.width, height: value.height }); } } });
+  await lxqt.manager.acquire(owner, rect, { width: 2560, height: 1600 });
+  await lxqt.manager.acquire(owner, rect, { width: 2560, height: 1600 });
+  await lxqt.manager.acquire(owner, rect, { width: 2880, height: 1800 });
+  await lxqt.manager.release(owner);
+  assert.deepEqual(refreshed, [{ width: 2560, height: 1600 }, { width: 2880, height: 1800 }, { width: 1920, height: 1080 }]);
+  assert.deepEqual(lxqt.armed[0][0].desktopRestore, { width: 1920, height: 1080 });
+  const rollback = [];
+  const broken = fixture({ desktop: { refresh: async value => {
+    rollback.push(value.width);
+    if (value.width !== 1920) throw Error('LXQt did not update');
+  } } });
+  await assert.rejects(broken.manager.acquire({}, rect, { width: 2560, height: 1600 }), /LXQt did not update/);
+  assert.deepEqual(rollback, [2560, 1920], 'failed desktop refresh restores both framebuffer and shell');
+  assert.equal(framebuffer(broken.query()).width, 1920);
+  assert.equal(broken.manager.leases.size, 0);
+  let failRestore = true;
+  const pending = fixture({ desktop: { refresh: async value => {
+    if (value.width === 1920 && failRestore) throw Error('shell temporarily unavailable');
+  } } });
+  await pending.manager.acquire(owner, rect, { width: 2560, height: 1600 });
+  await assert.rejects(pending.manager.release(owner), /temporarily unavailable/);
+  assert.equal(framebuffer(pending.query()).width, 1920);
+  assert.equal(pending.manager.leases.size, 1, 'retain lease until restored shell is refreshed');
+  failRestore = false;
+  await pending.manager.release(owner);
+  assert.equal(pending.manager.leases.size, 0);
   for (const [options, error] of [
     [{ maximum: '2048 x 2048' }, /framebuffer limit/],
     [{ multiple: true }, /one active/],

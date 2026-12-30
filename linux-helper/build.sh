@@ -38,6 +38,8 @@ ${CC:-gcc} -O2 -Wall -Wextra -std=gnu11 wifiap/wifiap.c -o bin/twindesk-wifiap
 ${CC:-gcc} -O2 -Wall -Wextra -std=gnu11 vcam/vcam.c -o bin/twindesk-vcam
 # Remote › Real gamepad's writer (linux/gamepad.js): a uinput gamepad.
 ${CC:-gcc} -O2 -Wall -Wextra -std=gnu11 pad/pad.c -o bin/twindesk-pad
+# Reannounce transformed X11 geometry to LXQt without restarting its processes.
+${CC:-gcc} -O2 -Wall -Wextra -std=gnu11 desktop-sync/desktop-sync.c -o bin/twindesk-desktop-sync -lX11 -lXrandr -lxcb
 # Flick's animation on Wayland (linux/flick-layer.js). gtk-layer-shell is looked for when it runs, not here.
 if pkg-config --exists gtk+-wayland-3.0 wayland-client 2>/dev/null; then
   # shellcheck disable=SC2046

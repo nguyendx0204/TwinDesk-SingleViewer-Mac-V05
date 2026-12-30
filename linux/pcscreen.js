@@ -90,6 +90,19 @@ class PcScreen {
         // remembered source no good any more.
         const capture = s.status === 'ended' || /^Capturing:/.test(s.error || '');
         this._stopSend(true);
+        if (this.mac.mirrorFit) {
+          // A host-sized session must not leave the desktop resized while a
+          // failed capture waits for an automatic retry or viewer timeout.
+          this.mac.accept = false;
+          if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
+          const error = s.error || 'Host-sized screen capture stopped. Reopen the viewer.';
+          this.status.error = error;
+          this.stateKey = '';
+          this.link.send({ t: T.SCREEN_STATE, on: false, mirrorFitError: error });
+          this._releaseMirrorFit().then(() => this.onChange());
+          this.onChange();
+          return;
+        }
         if (!live && pickKey && capture) picked.delete(pickKey); // that source doesn't capture any more: ask again
         if (live) this._retryLater();
         else if (reused && capture) this.apply(); // a remembered source that failed: the picker once more, not an error
